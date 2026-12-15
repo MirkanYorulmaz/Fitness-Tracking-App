@@ -123,6 +123,36 @@ test('Tooltip nennt den Wert mit Einheit', () => {
   assert.equal(lastChart(t).cfg.options.interaction.mode, 'nearest');
 });
 
+test('Tooltip schließt bei Klick außerhalb seiner Fläche', () => {
+  const t = openTab(boot()), chart = lastChart(t);
+  chart.canvas = chart.el;
+  chart.canvas.getBoundingClientRect = () => ({ left: 10, top: 20 });
+  let active = [{}], chartActive = [{}];
+  const updates = [];
+  chart.tooltip = {
+    x: 30, y: 40, width: 60, height: 25,
+    getActiveElements: () => active,
+    setActiveElements: elements => { active = elements; }
+  };
+  chart.setActiveElements = elements => { chartActive = elements; };
+  chart.update = mode => updates.push(mode);
+
+  t.mouse(t.d.body, 'click', 5, 5);
+  assert.equal(active.length, 0);
+  assert.equal(chartActive.length, 0);
+  assert.deepEqual(updates, ['none']);
+
+  active = [{}];
+  chartActive = [{}];
+  t.mouse(chart.canvas, 'click', 45, 65);
+  assert.equal(active.length, 1);
+  assert.equal(chartActive.length, 1);
+  t.mouse(chart.canvas, 'click', 15, 25);
+  assert.equal(active.length, 0);
+  assert.equal(chartActive.length, 0);
+  assert.deepEqual(updates, ['none', 'none']);
+});
+
 test('Karten: hinzufügen, ändern, entfernen', () => {
   const t = openTab(boot());
   t.w.addCard();

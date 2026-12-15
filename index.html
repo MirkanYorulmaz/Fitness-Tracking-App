@@ -536,6 +536,16 @@ function applyDefault(){
   if(c.kind==='chart')c.tf=(S.def.chart||{}).tf||'all';
   saveCards();analytics();renderSet();toast('Auf Standard zurückgesetzt');
 }
+function dismissChartTooltips(e){
+  Object.values(CH).forEach(chart=>{
+    const tooltip=chart.tooltip,active=tooltip?.getActiveElements?.();
+    if(!active?.length)return;
+    const rect=chart.canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+    if(e.target===chart.canvas&&x>=tooltip.x&&x<=tooltip.x+tooltip.width&&y>=tooltip.y&&y<=tooltip.y+tooltip.height)return;
+    tooltip.setActiveElements([],{x,y});chart.setActiveElements([]);chart.update('none');
+  });
+}
+document.addEventListener('click',dismissChartTooltips,true);
 function drawChart(c){
   const cf=ccfg(c),days=TF.find(t=>t[0]===c.tf)[2],cut=days?addDays(iso(),-days):'';
   const rows=S.logs.filter(l=>l.exercise===c.ex&&l.date>=cut).sort((a,b)=>a.date.localeCompare(b.date));
