@@ -2,9 +2,20 @@
   "name": "fittrack-pro",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "test": "TZ=UTC node --test --test-concurrency=1 *.test.js",
+    "cov": "rm -rf .coverage coverage && TZ=UTC node --test --test-concurrency=1 *.test.js && node report.js"
+  },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/cli": "^6.2.0",
     "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "istanbul-lib-coverage": "^3.2.2",
+    "istanbul-lib-instrument": "^6.0.3",
+    "istanbul-lib-report": "^3.0.1",
+    "istanbul-reports": "^3.1.7",
+    "jsdom": "^24.1.0"
   }
 }

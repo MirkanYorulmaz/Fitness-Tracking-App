@@ -1,0 +1,129 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const { boot, log, W } = require('./harness');
+const K = { L: 'fittrack_logs_v1', P: 'fittrack_plans_v1', W: 'fittrack_warmups_v1' };
+const logs = () => [
+  log('2026-12-14', 'Rudern', [W(25, 12), W(30, 10)], { note: 'neue <Ausführung>' }),
+  log('2026-12-14', 'Latzug', [W(30, 12)]),
+  log('2026-12-10', 'Rudern', [W(20, 10)]),
+  log('2026-12-10', 'Planks', [{ seconds: 50, done: true }, { seconds: 45, done: true }], { type: 'time' })
+];
+const hist = t => { t.w.tab('history'); return t; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const file = (t, text) => ({ target: { files: [new t.w.File([text], 'b.json')], value: 'x' } });
+
+test('Verlauf: nach Datum gruppiert, neueste zuerst, mit Notiz und Aufwärmen', () => {
+  const t = hist(boot({ storage: { [K.L]: logs(), [K.W]: { '2026-12-14': true } } }));
+  const cards = [...t.$('hist').children];
+  assert.equal(cards.length, 2);
+  assert.match(cards[0].textContent, /14\.12\.2026/);
+  assert.match(cards[0].textContent, /✓ Aufwärmen/);
+  assert.match(cards[0].textContent, /25kg → 30kg \(12\/10 Wdh\)/);
+  assert.match(cards[0].textContent, /neue <Ausführung>/);
+  assert.equal(cards[0].querySelector('Ausführung'), null);              // Notiz wird maskiert
+  assert.match(cards[1].textContent, /50s · 45s/);
+  assert.doesNotMatch(cards[1].textContent, /Aufwärmen/);
+});
+
+test('Verlauf: Filter nach Übung und leerer Zustand', () => {
+  const t = hist(boot({ storage: { [K.L]: logs() } }));
+  const opts = [...t.$('hf').options].map(o => o.textContent);
+  assert.equal(opts[0], 'Alle Übungen');
+  assert.ok(opts.includes('Rudern') && opts.includes('Kurzhantel rudern'));   // auch Übungen ohne Daten aus den Plänen
+  t.$('hf').value = 'Rudern'; t.ev(t.$('hf'), 'change');
+  assert.equal(t.$('hist').children.length, 2);
+  assert.doesNotMatch(t.$('hist').textContent, /Latzug/);
+  t.w.tab('training'); t.w.tab('history');
+  assert.equal(t.$('hf').value, 'Rudern');                                   // Auswahl bleibt erhalten
+  t.$('hf').value = 'Facepulls'; t.w.history_();
+  assert.match(t.$('hist').textContent, /Noch keine Einträge/);
+});
+
+test('Verlauf: Eintrag löschen mit Rückfrage', () => {
+  const t = hist(boot({ storage: { [K.L]: logs() } }));
+  const before = t.S().logs.length;
+  t.$('hist').querySelector('button').click();
+  assert.equal(t.$('conf').classList.contains('hidden'), false);
+  t.$('conf').querySelectorAll('button')[0].click();                          // Abbrechen
+  assert.equal(t.S().logs.length, before);
+  t.$('hist').querySelector('button').click(); t.confirmYes();
+  assert.equal(t.S().logs.length, before - 1);
+  assert.equal(t.store(K.L).length, before - 1);
+  assert.ok(t.toasts().some(m => /Eintrag gelöscht/.test(m)));
+});
+
+test('JSON-Export enthält Einträge, Pläne und Aufwärmen', () => {
+  const t = boot({ storage: { [K.L]: logs(), [K.W]: { '2026-12-14': true } } });
+  t.w.exportJSON();
+  const blob = t.w.__blobs.at(-1);
+  assert.equal(blob.type, 'application/json');
+  const p = JSON.parse(blob.parts[0]);
+  assert.equal(p.app, 'FitTrack Pro');
+  assert.equal(p.logs.length, 4);
+  assert.ok(p.plans.planA && p.plans.planB);
+  assert.equal(p.warmups['2026-12-14'], true);
+  assert.equal(t.w.__clicks.at(-1).download, 'workout-backup-2026-12-14.json');
+  assert.ok(t.toasts().some(m => /JSON erstellt/.test(m)));
+  t.T.runTimeouts();
+});
+
+test('TXT-Export: lesbarer Verlauf', () => {
+  const t = boot({ storage: { [K.L]: logs(), [K.W]: { '2026-12-14': true } } });
+  t.w.exportTXT();
+  const txt = t.w.__blobs.at(-1).parts[0];
+  assert.match(txt, /FitTrack Pro – Trainingsverlauf/);
+  assert.match(txt, /Export: 14\.12\.2026/);
+  assert.match(txt, /=== 14\.12\.2026 \[Aufwärmen Schultern ✓\] ===/);
+  assert.match(txt, /- Rudern: 25kg → 30kg \(12\/10 Wdh\) \| Notiz: neue <Ausführung>/);
+  assert.match(txt, /=== 10\.12\.2026 ===/);
+  assert.match(txt, /- Planks: 50s · 45s/);
+  assert.ok(txt.indexOf('14.12.2026') < txt.indexOf('10.12.2026'));
+  assert.equal(t.w.__clicks.at(-1).download, 'workout-verlauf-2026-12-14.txt');
+});
+
+test('JSON-Import: gültige Datei ersetzt die Daten', async () => {
+  const t = hist(boot());
+  const payload = { logs: logs(), plans: { planA: { name: 'Neu A', exercises: [] }, planB: { name: 'Neu B', exercises: [] } }, warmups: { '2026-12-14': true } };
+  const input = file(t, JSON.stringify(payload));
+  t.w.importJSON(input);
+  await wait(60);
+  assert.equal(t.S().logs.length, 4);
+  assert.equal(t.S().plans.planA.name, 'Neu A');
+  assert.equal(t.S().warm['2026-12-14'], true);
+  assert.equal(t.store(K.L).length, 4);
+  assert.ok(t.toasts().some(m => /4 Einträge importiert/.test(m)));
+  assert.equal(input.target.value, '');
+  assert.equal(t.$('hist').children.length, 2);
+});
+
+test('JSON-Import: nur Einträge, Pläne bleiben', async () => {
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: logs() })));
+  await wait(60);
+  assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
+});
+
+test('JSON-Import: ungültige Dateien und fehlende Auswahl', async () => {
+  const t = boot();
+  const n = t.S().logs.length;
+  t.w.importJSON(file(t, 'das ist kein json'));
+  await wait(60);
+  assert.ok(t.toasts().some(m => /Ungültige JSON-Datei/.test(m)));
+  t.w.importJSON(file(t, JSON.stringify({ foo: 1 })));
+  await wait(60);
+  assert.equal(t.S().logs.length, n);
+  assert.equal(t.w.importJSON({ target: { files: [] } }), undefined);
+});
+
+test('Beispieldaten wiederherstellen und alles löschen (mit Rückfrage)', () => {
+  const t = hist(boot({ storage: { [K.L]: logs() } }));
+  t.w.resetSeed(); t.confirmYes();
+  assert.equal(t.S().logs.length, t.x('seed()').length);
+  assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
+  assert.ok(t.toasts().some(m => /Beispieldaten geladen/.test(m)));
+  t.S().warm = { x: true };
+  t.w.clearAll(); t.confirmYes();
+  assert.equal(t.S().logs.length, 0);
+  assert.deepEqual(t.plain(t.S().warm), {});
+  assert.equal(t.store(K.L).length, 0);
+  assert.match(t.$('hist').textContent, /Noch keine Einträge/);
+});
