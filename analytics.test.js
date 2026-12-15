@@ -324,6 +324,21 @@ test('Reihenfolge-Leiste: knappe Zeile, Fenster mit allen Diagrammen', () => {
   assert.equal(t.$('orderm').classList.contains('hidden'), true);
 });
 
+test('Reihenfolge-Fenster: Karten mit Pfeilen sortieren, hinzufügen und entfernen', () => {
+  const t = openTab(boot());
+  t.w.openOrder();
+  const order = ids(t);
+  t.$('olist').children[0].querySelector('[aria-label="Nach unten"]').click();
+  assert.deepEqual(ids(t), [order[1], order[0]]);
+  assert.deepEqual(t.plain(t.store(K.C).map(c => c.id)), ids(t));
+  t.$('olist').children[0].querySelector('[aria-label="Trainingsfrequenz entfernen"]').click();
+  assert.deepEqual(ids(t), [order[0]]);
+  t.$('orderm').querySelector('button[onclick="addCard()"]').click();
+  assert.equal(t.S().cards.length, 2);
+  assert.equal(t.$('orderm').classList.contains('hidden'), false);
+  assert.equal(t.$('olist').children.length, 2);
+});
+
 test('Tippen auf eine Zeile schließt das Fenster und scrollt zur Karte', () => {
   const t = openTab(boot());
   t.w.openOrder(); t.w.goCard(1);
