@@ -15,6 +15,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 ## Privacy
 
 All data is stored locally on the device. There are no accounts, no server requests and no trackers.
+The built-in sample data (three days: today, 3 and 7 days ago) is invented.
 
 ## Building the APK
 
@@ -30,6 +31,17 @@ The build produces a debug APK. To install it, you need to allow "Install unknow
 
 Before an update, export your data under **Verlauf & Backup → JSON Export** and restore it afterwards with **JSON Import**. Uninstalling the app deletes the local data.
 
+## Tests
+
+Automated tests run in Node with jsdom (a simulated browser) and measure coverage with Istanbul.
+
+    npm install
+    npm test        # tests only
+    npm run cov     # tests + coverage report
+
+The `Tests` workflow runs on every push and fails if coverage drops below 95 %.
+The tests use their own invented fixture data. They check the app logic, not the real look or touch gestures on a device.
+
 ## Project structure
 
 | File | Purpose |
@@ -38,4 +50,5 @@ Before an update, export your data under **Verlauf & Backup → JSON Export** an
 | `tailwind.css` | prebuilt stylesheet |
 | `chart.umd.min.js` | Chart.js, bundled locally |
 | `capacitor.config.json` | Capacitor configuration |
-| `package.json` | dependencies for the Android build |
+| `package.json` | dependencies for the Android build and the tests |
+| `harness.js`, `report.js`, `*.test.js` | automated tests |

@@ -89,7 +89,7 @@ input[type=number]{-moz-appearance:textfield}
     </div>
     <button onclick="exportTXT()" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-300 font-bold text-xs border border-emerald-500/30">📄 Als TXT speichern</button>
     <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
-      <button onclick="resetSeed()" class="text-xs font-medium text-slate-400">↺ PDF-Beispieldaten laden</button>
+      <button onclick="resetSeed()" class="text-xs font-medium text-slate-400">↺ Beispieldaten laden</button>
       <button onclick="clearAll()" class="text-xs font-medium text-rose-400">🗑 Alles löschen</button>
     </div>
   </div>
@@ -185,19 +185,14 @@ const DEF={
   planA:{name:'Plan A (Standard)',exercises:[X('Beinpresse'),X('Brustpresse'),X('Latzug'),X('Rudern'),X('Hyperextensions'),X('Schulter seitlich heben'),X('Facepulls'),X('Planks','time')]},
   planB:{name:'Plan B (Variante)',exercises:[X('Beinpresse'),X('Brustpresse'),X('Latzug'),X('Kurzhantel rudern'),X('Reverse butterfly'),X('Hyperextensions'),X('Schulter seitlich heben'),X('Planks','time')]}
 };
-// Historische Daten aus Samsung Notes: "Gewicht x Wdh." je Satz, bei Planks Sekunden
-const SEED=[
-['07-05','Beinpresse','29x12 61x12 69x12 77x12'],['07-12','Beinpresse','37x12 61x12 69x12 77x12'],['07-26','Beinpresse','37x12 69x12 77x12 85x12'],
-['08-02','Beinpresse','69x12 77x12 85x12'],['08-09','Beinpresse','61x12 69x12 77x12'],['08-16','Beinpresse','61x12 69x12 77x12'],
-['07-05','Brustpresse','10x12 30x12 40x10 50x9'],['07-12','Brustpresse','10x12 20x12 30x12 40x12'],['07-26','Brustpresse','20x12 30x12 40x12'],['08-02','Brustpresse','30x12 35x12 40x12'],
-['07-05','Latzug','15x12 30x12 40x12 50x8'],['07-12','Latzug','20x12 30x10 40x9'],['07-26','Latzug','15x12 25x12 30x12'],
-['07-05','Rudern','10x12 25x12 35x12 40x10'],['07-12','Rudern','10x12 25x12 35x12 40x12'],['07-26','Rudern','15x12 30x12 35x11 40x10','neue Ausführung'],['08-02','Rudern','20x12 30x12 40x12'],['08-09','Rudern','25x12 35x12 40x12'],
-['07-05','Hyperextensions','0x12 0x12 0x12'],['07-12','Hyperextensions','0x12 0x12 0x14'],['07-26','Hyperextensions','0x12 0x12 0x12'],
-['07-05','Schulter seitlich heben','10x12 15x12 20x12 25x10'],['07-12','Schulter seitlich heben','15x12 15x12 20x12 25x12'],['07-26','Schulter seitlich heben','20x12 30x12 35x12'],['08-02','Schulter seitlich heben','15x12 20x12 25x12'],
-['07-05','Planks','55 55 50'],['07-12','Planks','56 50 55'],['07-26','Planks','60 55 52'],['08-02','Planks','62 53 50'],['08-09','Planks','45 45 45'],['08-16','Planks','50 50 45'],
-['07-05','Facepulls','10x10 15x12 20x12'],['07-12','Facepulls','15x12 20x12 25x12']
+// Beispieldaten für den ersten Start: drei Trainingstage (vor 7 Tagen, vor 3 Tagen, heute).
+// Format je Satz: "Gewicht x Wdh.", bei Planks Sekunden. Die Werte sind frei erfunden.
+const DEMO=[
+[-7,'Beinpresse','29x12 37x12 45x12'],[-7,'Brustpresse','20x12 25x12 30x12'],[-7,'Latzug','20x12 25x12 30x10'],[-7,'Rudern','20x12 25x12 30x12'],[-7,'Planks','40 38 35'],
+[-3,'Beinpresse','37x12 45x12 53x12'],[-3,'Brustpresse','25x12 30x12 35x10'],[-3,'Latzug','25x12 30x12 35x8'],[-3,'Hyperextensions','0x15 0x12 0x12'],[-3,'Schulter seitlich heben','10x12 15x12 15x10'],[-3,'Planks','42 40 38'],
+[0,'Beinpresse','45x12 53x12 61x10'],[0,'Latzug','25x12 30x12 35x10'],[0,'Rudern','25x12 30x12 35x10'],[0,'Planks','45 42 40']
 ];
-const seed=()=>SEED.map((r,i)=>{const time=r[1]==='Planks';return{id:'seed_'+i,date:'2026-'+r[0],exercise:r[1],type:time?'time':'weight',note:r[3]||'',
+const seed=()=>DEMO.map((r,i)=>{const time=r[1]==='Planks';return{id:'demo_'+i,date:addDays(iso(),r[0]),exercise:r[1],type:time?'time':'weight',note:'',
   sets:r[2].split(' ').map(x=>{if(time)return{seconds:+x,done:true};const p=x.split('x');return{weight:+p[0],reps:+p[1],done:true}})}});
 
 const iso=()=>{const n=new Date();return new Date(n.getTime()-n.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -657,7 +652,7 @@ function history_(){
     :'<p class="text-center text-xs text-slate-500 py-8">Noch keine Einträge.</p>';
 }
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
-function resetSeed(){confirmBox('PDF-Beispieldaten laden?','Deine bisherigen Einträge werden durch die historischen Daten aus deinen Samsung Notes ersetzt.',()=>{S.logs=seed();S.plans=JSON.parse(JSON.stringify(DEF));saveL();saveP();fillSelects();history_();toast('PDF-Historie wiederhergestellt!')})}
+function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt.',()=>{S.logs=seed();S.plans=JSON.parse(JSON.stringify(DEF));saveL();saveP();fillSelects();history_();toast('Beispieldaten geladen!')})}
 function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
 function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);

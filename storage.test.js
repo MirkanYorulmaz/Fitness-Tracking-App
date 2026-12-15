@@ -1,0 +1,59 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const { boot, log, W } = require('./harness');
+const K = { L: 'fittrack_logs_v1', P: 'fittrack_plans_v1', W: 'fittrack_warmups_v1', A: 'fittrack_active_plan_v1', T: 'fittrack_timer_preset_v1', C: 'fittrack_cards_v1' };
+
+test('Erststart lädt Beispieldaten (heute, vor 3 und vor 7 Tagen) und speichert sie', () => {
+  const t = boot({ demo: true });
+  const n = t.x('seed()').length;
+  assert.equal(t.S().logs.length, n);
+  assert.equal(t.store(K.L).length, n);
+  assert.deepEqual([...new Set(t.S().logs.map(l => l.date))].sort(), ['2026-12-07', '2026-12-11', '2026-12-14']);
+  assert.ok(t.S().logs.every(l => l.sets.every(s => s.done === true)));
+  assert.equal(t.errors.length, 0);
+});
+
+test('vorhandene Daten werden geladen, nicht überschrieben', () => {
+  const t = boot({ storage: { [K.L]: [log('2026-12-01', 'Rudern', [W(20, 10)])] } });
+  assert.equal(t.S().logs.length, 1);
+});
+
+test('kaputte Daten fallen auf die Beispieldaten zurück', () => {
+  const t = boot({ storage: { [K.L]: 'nope{' } });
+  assert.equal(t.S().logs.length, t.x('seed()').length);
+});
+
+test('gespeicherte Pläne inkl. eigener Pläne werden geladen', () => {
+  const t = boot({ storage: { [K.P]: { planA: { name: 'A neu', exercises: [{ name: 'X', type: 'weight' }] }, mein: { name: 'Mein', exercises: [], visible: false } } } });
+  assert.equal(t.S().plans.planA.name, 'A neu');
+  assert.equal(t.S().plans.mein.name, 'Mein');
+  assert.equal(t.S().plans.planB.name, 'Plan B (Variante)'); // fehlender Plan bleibt auf Standard
+});
+
+test('ungültige Planstruktur wird ignoriert', () => {
+  const t = boot({ storage: { [K.P]: { planA: { name: 'kaputt' }, planB: null } } });
+  assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
+});
+
+test('aktiver Plan wird wiederhergestellt, unbekannter ignoriert', () => {
+  assert.equal(boot({ storage: { [K.A]: '"planB"' } }).S().ap, 'planB');
+  assert.equal(boot({ storage: { [K.A]: '"gibtsnicht"' } }).S().ap, 'planA');
+});
+
+test('Timer-Voreinstellung und Aufwärmen werden geladen', () => {
+  const t = boot({ storage: { [K.T]: 120, [K.W]: { '2026-12-14': true } } });
+  assert.equal(t.$('ttext').textContent, '02:00');
+  assert.equal(t.$('warm').checked, true);
+});
+
+test('Schreibfehler im Speicher brechen die App nicht ab', () => {
+  const t = boot();
+  t.w.Storage.prototype.setItem = () => { throw new Error('quota'); };
+  assert.doesNotThrow(() => t.x('saveL()'));
+  assert.doesNotThrow(() => t.call('switchPlan', 'planB'));
+});
+
+test('kaputte Diagramm-Karten fallen auf Standard zurück', () => {
+  const t = boot({ storage: { [K.C]: 'junk' } });
+  t.w.tab('analytics');
+  assert.deepEqual(t.plain(t.S().cards.map(c => c.kind)), ['chart', 'freq']);
+});
