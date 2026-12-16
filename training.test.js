@@ -242,6 +242,30 @@ test('Datum wechseln: Kopfzeile, Liste und Rückfall auf heute', () => {
   assert.equal(t.S().date, today);
 });
 
+test('Kalender zeigt Trainingsdaten, navigiert und wählt einen Tag', () => {
+  const logs = [
+    log('2026-12-10', 'Rudern', [W(20, 10)]),
+    log('2026-12-10', 'Latzug', [W(25, 10)])
+  ];
+  const t = boot({ storage: { [K.L]: logs } });
+  t.w.openCalendar();
+  assert.equal(t.$('calendarModal').classList.contains('hidden'), false);
+  assert.equal(t.$('calendarTitle').textContent, 'Dezember 2026');
+  assert.match(t.$('calendarGrid').textContent, /10/);
+  assert.match(t.$('calendarInfo').textContent, /Kein Training/);
+  const trained = [...t.$('calendarGrid').querySelectorAll('[aria-label]')];
+  assert.equal(trained.length, 1);
+  assert.match(trained[0].getAttribute('aria-label'), /2 Trainingseinträge/);
+  t.w.shiftCalendar(-1);
+  assert.equal(t.$('calendarTitle').textContent, 'November 2026');
+  t.w.shiftCalendar(1);
+  t.w.selectCalendarDate('2026-12-10');
+  assert.equal(t.S().date, '2026-12-10');
+  assert.equal(t.$('dateIn').value, '2026-12-10');
+  assert.equal(t.$('calendarModal').classList.contains('hidden'), true);
+  assert.equal(t.$('hdate').textContent, '10.12.2026');
+});
+
 test('Plan-Namen mit HTML werden nicht ausgeführt', () => {
   const t = boot();
   t.S().plans.planA.exercises[0].name = '<img src=x onerror=alert(1)>';
