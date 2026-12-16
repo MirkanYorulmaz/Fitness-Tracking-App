@@ -251,6 +251,7 @@ test('Kalender zeigt Trainingsdaten, navigiert und wählt einen Tag', () => {
   t.w.openCalendar();
   assert.equal(t.$('calendarModal').classList.contains('hidden'), false);
   assert.equal(t.$('calendarTitle').textContent, 'Dezember 2026');
+  assert.match(t.$('calendarGrid').getAttribute('style'), /grid-template-columns:\s*repeat\(7,/);
   assert.match(t.$('calendarGrid').textContent, /10/);
   assert.match(t.$('calendarInfo').textContent, /Kein Training/);
   const trained = [...t.$('calendarGrid').querySelectorAll('[aria-label]')];
