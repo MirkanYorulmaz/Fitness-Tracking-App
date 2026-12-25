@@ -553,7 +553,11 @@ function adj(i,f,dir){
   S.sets[i][f]=f==='weight'?stepW(S.en,cur,dir):f==='reps'?Math.max(0,cur+dir):Math.max(0,cur+dir*5);
   if(S.eid)persist();renderSets();
 }
-function setv(i,f,v){v=Math.max(0,parseFloat(v)||0);S.sets[i][f]=f==='weight'?toKg(v):v;if(S.eid)persist();renderSets()}
+// Nur das Feld aktualisieren: Neuzeichnen würde den Knopf entfernen, dessen Antippen die Eingabe gerade beendet
+function setv(i,f,v){
+  v=Math.max(0,parseFloat(v)||0);S.sets[i][f]=f==='weight'?toKg(v):v;if(S.eid)persist();
+  $('sets').children[i].querySelectorAll('input')[f==='reps'?1:0].value=f==='weight'?toU(S.sets[i][f]):v;
+}
 function allReps(n){S.sets.forEach(s=>s.reps=n);if(S.eid)persist();renderSets();toast('Wdh. auf '+n+' gesetzt')}
 function addSet(){
   const l=S.sets[S.sets.length-1];
