@@ -180,6 +180,16 @@ test('Änderungen an bestehendem Eintrag werden sofort gespeichert', () => {
   assert.ok(t.toasts().some(m => /auf 15 gesetzt/.test(m)));
 });
 
+test('Notiz und neuer Satz bleiben beim Schließen eines bestehenden Eintrags erhalten', () => {
+  const t = boot({ storage: { [K.L]: [log(today, 'Rudern', [W(25, 8)])] } });
+  t.w.openLog(3);
+  t.$('note').value = 'Sitz 4'; t.ev(t.$('note'), 'input');
+  t.w.addSet();
+  t.w.closeLog();
+  assert.equal(t.store(K.L)[0].note, 'Sitz 4');
+  assert.equal(t.store(K.L)[0].sets.length, 2);
+});
+
 test('Satz hinzufügen und entfernen', () => {
   const t = boot();
   t.w.openLog(0);
