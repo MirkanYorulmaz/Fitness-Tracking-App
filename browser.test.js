@@ -18,7 +18,7 @@ test.before(async () => {
 test.after(() => browser && browser.close());
 
 // Startet die App und schlägt am Ende bei jedem Fehler in der Konsole fehl (auch bei Verstößen gegen die CSP)
-const inApp = (name, fn, o = {}) => test(name, { todo: o.todo }, async t => {
+const inApp = (name, fn, o = {}) => test(name, async t => {
   if (missing) return t.skip(missing);
   const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   try {
@@ -90,18 +90,22 @@ inApp('Browser: Training per Berührung erfassen, übersteht das Neuladen', asyn
   assert.match(await page.locator('#list > div').first().textContent(), /47\.5kg.*2 offen/);
 });
 
-// Bekannter Fehler: Das Übernehmen der Zahl zeichnet die Sätze neu, der angetippte Knopf verschwindet dabei
 inApp('Browser: „OK“ direkt nach dem Eintippen eines Gewichts hakt den Satz ab', async page => {
   await page.locator('#list > div').first().tap();
   await page.locator('#sets input').first().fill('47.5');
   await page.locator('#sets button', { hasText: 'OK' }).first().tap();
   assert.deepEqual(await page.evaluate(() => S.sets[0]), { weight: 47.5, reps: 12, done: true });
-}, { todo: 'erster Tipp auf „OK“ geht verloren' });
+  // ebenso nach Wiederholungen und beim Plus-Knopf, auch bei schon gespeichertem Eintrag
+  await page.locator('#sets > div').nth(1).locator('input').nth(1).fill('9');
+  await page.locator('#sets > div').nth(1).locator('button', { hasText: '+' }).nth(1).tap();
+  assert.equal(await page.evaluate(() => S.sets[1].reps), 10);
+  assert.equal(await page.locator('#sets > div').nth(1).locator('input').nth(1).inputValue(), '10');
+});
 
 inApp('Browser: Diagramm wird mit Chart.js wirklich gezeichnet', async page => {
   await page.locator('#nav-analytics').tap();
   const r = await page.evaluate(async () => {
-    const ch = Object.values(CH)[0]; ch.update('none');
+    const ch = Object.values(CH)[0]; ch.update('none'); ch.draw(); // sofort zeichnen, nicht erst im nächsten Bild
     const c = ch.canvas, px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let line = 0; for (let i = 0; i < px.length; i += 4) if (px[i] === 16 && px[i + 1] === 185 && px[i + 2] === 129 && px[i + 3] === 255) line++;
     const m = ch.getDatasetMeta(0).data.map(p => p.y);

@@ -358,3 +358,17 @@ test('Nachtragen: Vorlage kommt nicht aus späteren Trainings und startet keine 
   assert.equal(t.S().logs.at(-1).date, '2026-12-05');
   assert.equal(t.T.intervals().length, 0);
 });
+
+test('Eingetippte Werte: das Feld zeigt, was gespeichert wird', () => {
+  const t = boot();
+  const type = (i, v) => { const el = t.sets()[0].querySelectorAll('input')[i]; el.value = v; t.ev(el, 'change'); return el.value; };
+  t.w.openLog(0);
+  assert.equal(type(0, '-5'), '0');
+  assert.equal(type(0, ''), '0');
+  assert.equal(type(0, '47.5'), '47.5');
+  assert.equal(type(1, '9'), '9');
+  assert.deepEqual([t.S().sets[0].weight, t.S().sets[0].reps], [47.5, 9]);
+  t.w.closeLog(); t.w.openLog(7);
+  assert.equal(type(0, '-1'), '0');
+  assert.equal(t.S().sets[0].seconds, 0);
+});
