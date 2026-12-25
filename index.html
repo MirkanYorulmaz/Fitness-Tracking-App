@@ -246,15 +246,38 @@ function toast(m,err){
 function confirmBox(title,msg,fn){$('ct').textContent=title;$('cm').textContent=msg;$('conf').classList.remove('hidden');$('cy').onclick=()=>{$('conf').classList.add('hidden');fn()}}
 
 // ---------- Timer ----------
-let tSec=90,tLeft=90,tInt=null;
+let tSec=90,tLeft=90,tInt=null,tEnd=0,nSeq=0;
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 const updT=()=>$('ttext').textContent=fmt(tLeft);
 function startT(sec){
   clearInterval(tInt);if(sec)tLeft=sec;$('banner').classList.add('hidden');
-  tInt=setInterval(()=>{tLeft--;updT();if(tLeft<=0){clearInterval(tInt);tInt=null;tLeft=0;updT();$('banner').classList.remove('hidden');if(navigator.vibrate)navigator.vibrate([200,100,200])}},1000);
+  tEnd=Date.now()+tLeft*1000;tInt=setInterval(tick,250);notifyAt(tEnd);
 }
-function toggleTimer(){if(tInt){clearInterval(tInt);tInt=null}else startT(tLeft>0?tLeft:tSec)}
-function resetTimer(){clearInterval(tInt);tInt=null;tLeft=tSec;updT();$('banner').classList.add('hidden')}
+// Rechnet mit der Endzeit, damit eine Pause der App keine Zeit kostet
+function tick(){
+  tLeft=Math.max(0,Math.ceil((tEnd-Date.now())/1000));updT();if(tLeft>0)return;
+  stopT();$('banner').classList.remove('hidden');if(navigator.vibrate)navigator.vibrate([200,100,200]);
+}
+function stopT(){clearInterval(tInt);tInt=null;notifyOff()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tInt)tick()});
+// Pausenende als Benachrichtigung, falls die App dann im Hintergrund ist (nur Android-App)
+async function notifyAt(at){
+  const n=plug('LocalNotifications'),seq=++nSeq;if(!n)return;
+  try{
+    let p=await n.checkPermissions();
+    if(p.display.startsWith('prompt'))p=await n.requestPermissions();
+    if(p.display!=='granted'||seq!==nSeq)return;
+    // Android fragt höchstens einmal nach genauen Weckern, sonst kommt die Meldung ungefähr
+    const exact=(await n.checkExactNotificationSetting()).exact_alarm==='granted',asked=rd('fittrack_exact_asked_v1',false);
+    if(!exact&&!asked){wr('fittrack_exact_asked_v1',true);toast('Bitte „Wecker“ erlauben, damit das Pausenende pünktlich kommt.')}
+    if(seq!==nSeq)return;
+    await n.schedule({notifications:[{id:1,title:'Pause beendet!',body:'Bereit für den nächsten Satz.',schedule:{at:new Date(at),allowWhileIdle:true},isExactNotification:exact||!asked}]});
+    if(seq!==nSeq&&!tInt)notifyOff();
+  }catch(e){}
+}
+function notifyOff(){nSeq++;const n=plug('LocalNotifications');if(n)n.cancel({notifications:[{id:1}]}).catch(()=>{})}
+function toggleTimer(){if(tInt)stopT();else startT(tLeft>0?tLeft:tSec)}
+function resetTimer(){stopT();tLeft=tSec;updT();$('banner').classList.add('hidden')}
 function preset(s){tSec=s;wr(K.T,s);resetTimer();toast('Pause: '+s+' Sekunden')}
 
 // ---------- Navigation ----------
