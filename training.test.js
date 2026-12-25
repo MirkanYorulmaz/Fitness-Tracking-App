@@ -318,3 +318,43 @@ test('Plan-Namen mit HTML werden nicht ausgeführt', () => {
 });
 
 test('Fehler in Inline-Handlern bleiben aus', () => { assert.equal(boot().errors.length, 0); });
+
+test('Kalender: Wochentage, Monatslängen und Jahreswechsel stimmen', () => {
+  const t = boot();
+  // Leere Felder vor dem 1. (Woche beginnt am Montag) und Anzahl der Tage
+  const month = () => { const c = [...t.$('calendarGrid').children].slice(7), days = c.filter(x => x.tagName === 'BUTTON'); return [c.length - days.length, days.length]; };
+  t.w.openCalendar();
+  assert.deepEqual([...t.$('calendarGrid').children].slice(0, 7).map(x => x.textContent), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
+  assert.deepEqual(month(), [1, 31]);                    // 1.12.2026 ist ein Dienstag
+  t.w.shiftCalendar(1);
+  assert.equal(t.$('calendarTitle').textContent, 'Januar 2027');
+  assert.deepEqual(month(), [4, 31]);                    // Freitag
+  t.w.shiftCalendar(1);
+  assert.deepEqual(month(), [0, 28]);                    // Montag
+  t.w.shiftCalendar(12);
+  assert.equal(t.$('calendarTitle').textContent, 'Februar 2028');
+  assert.deepEqual(month(), [1, 29]);                    // Schaltjahr, Dienstag
+});
+
+test('Kalender: Antippen wählt genau diesen Tag, „Heute“ führt zurück', () => {
+  const t = boot();
+  const btn = txt => [...t.$('calendarModal').querySelectorAll('button')].find(b => b.textContent === txt);
+  t.$('dateButton').click(); btn('3').click();
+  assert.equal(t.S().date, '2026-12-03');
+  assert.equal(t.$('dateButtonText').textContent, '03.12.2026');
+  assert.equal(t.$('calendarModal').classList.contains('hidden'), true);
+  t.$('dateButton').click(); btn('Heute').click();
+  assert.equal(t.S().date, today);
+  assert.equal(t.$('dateButtonText').textContent, 'Heute · 14.12.2026');
+  assert.equal(t.$('calendarModal').classList.contains('hidden'), true);
+});
+
+test('Nachtragen: Vorlage kommt nicht aus späteren Trainings und startet keine Pause', () => {
+  const t = boot({ storage: { [K.L]: [log('2026-12-01', 'Beinpresse', [W(37, 10)]), log('2026-12-12', 'Beinpresse', [W(61, 10)])] } });
+  t.$('dateIn').value = '2026-12-05'; t.ev(t.$('dateIn'), 'change');
+  t.w.openLog(0);
+  assert.equal(t.S().sets[0].weight, 37);
+  t.S().sets[0].done = true; t.w.saveEntry(true);
+  assert.equal(t.S().logs.at(-1).date, '2026-12-05');
+  assert.equal(t.T.intervals().length, 0);
+});

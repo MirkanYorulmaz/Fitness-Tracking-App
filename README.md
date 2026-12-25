@@ -59,7 +59,10 @@ Automated tests run in Node with jsdom (a simulated browser) and measure coverag
     npm run cov     # tests + coverage report
 
 The `Tests` workflow runs on every push and fails if coverage drops below 95 %.
-The tests use their own invented fixture data. They check the app logic, not the real look or touch gestures on a device.
+The tests use their own invented fixture data. Most of them check the app logic only.
+
+`browser.test.js` opens the app in a real Chrome at phone size and checks layout, charts, touch input, export and import. It uses the installed Chrome; set `CHROME_PATH` for another browser. Without Chrome these tests are skipped locally, in the workflow they fail.
+Notifications and saving to the device folders still need a check on a real phone.
 
 ## Project structure
 

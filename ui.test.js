@@ -167,3 +167,17 @@ test('Start ohne Fehler und ohne ungefangene Ausnahmen in Handlern', () => {
   t.w.openManage(); t.w.closeManage(); t.w.openOrder(); t.w.closeOrder();
   assert.deepEqual(t.errors, []);
 });
+
+test('Abbruch, während Android die Benachrichtigung noch plant: sie wird wieder entfernt', async () => {
+  const t = boot(), flush = () => new Promise(r => setTimeout(r, 5));
+  let planned = false, finish;
+  t.w.Capacitor = { isNativePlatform: () => true, Plugins: { LocalNotifications: {
+    checkPermissions: async () => ({ display: 'granted' }),
+    checkExactNotificationSetting: async () => ({ exact_alarm: 'granted' }),
+    schedule: () => new Promise(r => { finish = () => { planned = true; r(); }; }),
+    cancel: async () => { planned = false; }
+  } } };
+  t.w.startT(60); await flush();
+  t.w.resetTimer(); finish(); await flush();
+  assert.equal(planned, false);
+});
