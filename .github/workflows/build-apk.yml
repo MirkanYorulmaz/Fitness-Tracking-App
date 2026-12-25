@@ -4,7 +4,24 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
+  key:
+    name: Schlüssel prüfen
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          PRESENT: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
+          if [ "$PRESENT" != true ]; then
+            echo "::warning::Secret KEYSTORE_BASE64 fehlt, es entsteht nur eine Debug-APK mit wechselndem Schlüssel."
+          fi
+  # Führt fremden Code aus npm und Gradle aus und bekommt deshalb keine Secrets
   build:
+    name: Bauen
+    needs: key
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,11 +33,11 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: mkdir -p www && cp index.html tailwind.css chart.umd.min.js www/
-      - run: npm install --omit=dev
+      - run: npm ci
       - run: npx cap add android
       - run: npx cap sync android
       - name: App-Icon einbinden
-        run: npx --yes @capacitor/assets@4.0.0 generate --android --splashBackgroundColor '#090d16' --splashBackgroundColorDark '#090d16'
+        run: npx capacitor-assets generate --android --splashBackgroundColor '#090d16' --splashBackgroundColorDark '#090d16'
       - name: Vibration erlauben
         run: |
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
@@ -35,39 +52,66 @@ jobs:
           sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/; s/versionName \"1.0\"/versionName \"$VERSION\"/" android/app/build.gradle
           grep -q "versionCode $GITHUB_RUN_NUMBER$" android/app/build.gradle
           grep -q "versionName \"$VERSION\"" android/app/build.gradle
-      - name: Schlüssel bereitstellen
-        id: key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          chmod +x android/gradlew
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Secret KEYSTORE_BASE64 fehlt, es entsteht nur eine Debug-APK mit wechselndem Schlüssel."
-          fi
-      - name: Signiert bauen
-        if: steps.key.outputs.signed == 'true'
+      - run: chmod +x android/gradlew
+      - name: Unsigniert bauen
+        if: needs.key.outputs.present == 'true'
         working-directory: android
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: >
-          ./gradlew assembleRelease bundleRelease
-          -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.keystore"
-          -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
-          -Pandroid.injected.signing.key.alias=fittrack
-          -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+        run: ./gradlew assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        if: needs.key.outputs.present == 'true'
+        with:
+          name: unsigniert
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+            android/app/build/outputs/bundle/release/app-release.aab
       - name: Debug bauen
-        if: steps.key.outputs.signed != 'true'
+        if: needs.key.outputs.present != 'true'
         working-directory: android
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
+        if: needs.key.outputs.present != 'true'
         with:
           name: FitTrack-Pro-APK
-          path: android/app/build/outputs/apk/*/*.apk
+          if-no-files-found: error
+          path: android/app/build/outputs/apk/debug/*.apk
+  # Nur dieser Job sieht den Schlüssel; er installiert nichts und nutzt nur vorinstallierte Werkzeuge
+  sign:
+    name: Signieren
+    needs: [key, build]
+    if: needs.key.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigniert
+          path: in
+      - name: Signieren
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          KEYSTORE="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -E '/[0-9.]+/$' | sort -V | tail -1)
+          APK=$(find in -name app-release-unsigned.apk) AAB=$(find in -name app-release.aab)
+          mkdir -p out
+          "$TOOLS/zipalign" -c -P 16 4 "$APK"
+          "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias fittrack \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out out/app-release.apk "$APK"
+          "$TOOLS/apksigner" verify --print-certs out/app-release.apk
+          jarsigner -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 -signedjar out/app-release.aab "$AAB" fittrack
+          jarsigner -verify out/app-release.aab | grep -q 'jar verified'
       - uses: actions/upload-artifact@v4
-        if: steps.key.outputs.signed == 'true'
+        with:
+          name: FitTrack-Pro-APK
+          if-no-files-found: error
+          path: out/app-release.apk
+      - uses: actions/upload-artifact@v4
         with:
           name: FitTrack-Pro-AAB
-          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          path: out/app-release.aab
