@@ -80,11 +80,11 @@ test('TXT-Export: lesbarer Verlauf', async () => {
   assert.equal(t.w.__clicks.at(-1).download, 'workout-verlauf-2026-12-14.txt');
 });
 
-test('Export in der Android-App: Datei schreiben und teilen, Erfolg nur bei Erfolg melden', async () => {
+test('Export in der Android-App ohne Zugriff auf Ordner: teilen, Erfolg nur bei Erfolg melden', async () => {
   const t = boot(), calls = [];
   let fail = null;
   t.w.Capacitor = { isNativePlatform: () => true, Plugins: {
-    Filesystem: { writeFile: async o => { calls.push(o); return { uri: 'file:///cache/' + o.path }; } },
+    Filesystem: { writeFile: async o => { if (o.directory !== 'CACHE') throw new Error('kein Zugriff'); calls.push(o); return { uri: 'file:///cache/' + o.path }; } },
     Share: { share: async o => { if (fail) throw new Error(fail); calls.push(o); } }
   } };
   await t.w.exportJSON();
@@ -99,6 +99,31 @@ test('Export in der Android-App: Datei schreiben und teilen, Erfolg nur bei Erfo
   assert.ok(t.toasts().some(m => /Export abgebrochen/.test(m)));
   assert.ok(t.toasts().some(m => /Export fehlgeschlagen/.test(m)));
   assert.ok(!t.toasts().some(m => /TXT-Datei erstellt/.test(m)));
+});
+
+test('Export in der Android-App speichert in Downloads, ersatzweise in Dokumente', async () => {
+  const t = boot(), files = {}, shared = [];
+  let blocked = [], size = null;
+  t.w.Capacitor = { isNativePlatform: () => true, Plugins: {
+    Filesystem: {
+      writeFile: async o => { if (blocked.includes(o.directory)) throw new Error('kein Zugriff'); files[o.directory + ':' + o.path] = o.data; return { uri: 'file:///' + o.path }; },
+      stat: async o => ({ size: size ?? files[o.directory + ':' + o.path].length })
+    },
+    Share: { share: async o => { shared.push(o); } }
+  } };
+  await t.w.exportJSON();
+  const [name] = Object.keys(files);
+  assert.match(name, /^EXTERNAL_STORAGE:Download\/workout-backup-2026-12-14-\d{6}\.json$/);
+  assert.equal(JSON.parse(files[name]).app, 'FitTrack Pro');
+  assert.ok(t.toasts().some(m => /Backup in „Downloads“ gespeichert/.test(m)));
+  blocked = ['EXTERNAL_STORAGE'];
+  await t.w.exportTXT();
+  assert.ok(Object.keys(files).some(f => /^DOCUMENTS:workout-verlauf-.*\.txt$/.test(f)));
+  assert.ok(t.toasts().some(m => /TXT-Datei in „Dokumente“ gespeichert/.test(m)));
+  assert.equal(shared.length, 0);
+  size = 0; blocked = [];                                  // leere Datei gilt nicht als gespeichert
+  await t.w.exportJSON();
+  assert.equal(shared.length, 1);
 });
 
 test('JSON-Import: gültige Datei ersetzt die Daten', async () => {

@@ -779,10 +779,22 @@ function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträ
 function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
 // Capacitor-Plugin in der Android-App, im Browser null
 const plug=n=>{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins[n]||null};
-// Liefert true, wenn die Datei gespeichert oder geteilt wurde
+// Speichert direkt auf dem Handy und liefert den Ordner, sonst null (z. B. Android 10 und älter)
+async function saveLocal(fs,name,data){
+  const file=name.replace(/(\.\w+)$/,'-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'$1'); // Uhrzeit: nie eine ältere Datei überschreiben
+  for(const [directory,path,label] of [['EXTERNAL_STORAGE','Download/'+file,'Downloads'],['DOCUMENTS',file,'Dokumente']]){
+    try{
+      await fs.writeFile({path,data,directory,encoding:'utf8'});
+      if((await fs.stat({path,directory})).size>0)return label;
+    }catch(e){}
+  }
+  return null;
+}
+// Liefert den Ordner, wenn direkt gespeichert wurde, true nach Teilen oder Browser-Download, sonst false
 async function dl(name,text,type){
   const fs=plug('Filesystem'),share=plug('Share');
   if(fs&&share){
+    const folder=await saveLocal(fs,name,text);if(folder)return folder;
     try{
       const {uri}=await fs.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});
       await share.share({title:name,files:[uri],dialogTitle:'Datei sichern oder teilen'});
@@ -794,12 +806,12 @@ async function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   return true;
 }
-async function exportJSON(){if(await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json'))toast('Backup als JSON erstellt! 💾')}
+async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
 async function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
   Object.keys(by).forEach(d=>{L.push('=== '+dde(d)+(S.warm[d]?' [Aufwärmen Schultern ✓]':'')+' ===');by[d].forEach(l=>L.push('- '+l.exercise+': '+sum(l)+(l.note?' | Notiz: '+l.note:'')));L.push('')});
-  if(await dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8'))toast('TXT-Datei erstellt! 📄');
+  const ok=await dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8');if(ok)toast(ok===true?'TXT-Datei erstellt! 📄':'TXT-Datei in „'+ok+'“ gespeichert! 📄');
 }
 function validPlans(p){
   const ok={};
