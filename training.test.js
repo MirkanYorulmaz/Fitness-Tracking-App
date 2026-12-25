@@ -242,6 +242,28 @@ test('Datum wechseln: Kopfzeile, Liste und Rückfall auf heute', () => {
   assert.equal(t.S().date, today);
 });
 
+test('Nach Mitternacht springt „Heute“ auf den neuen Tag, ein gewähltes Datum bleibt', () => {
+  const t = boot();
+  t.setNow('2026-12-15T00:05:00');
+  t.ev(t.d, 'visibilitychange');
+  assert.equal(t.S().date, '2026-12-15');
+  assert.equal(t.$('hdate').textContent, 'Heute (15.12.2026)');
+  t.w.selectCalendarDate('2026-12-10');
+  t.setNow('2026-12-16T08:00:00');
+  t.ev(t.d, 'visibilitychange');
+  assert.equal(t.S().date, '2026-12-10');
+});
+
+test('Nach Mitternacht bleibt ein offener Eintrag beim alten Tag, der nächste zählt zum neuen', () => {
+  const t = boot();
+  t.w.openLog(0);
+  t.setNow('2026-12-15T00:05:00');
+  t.ev(t.d, 'visibilitychange');
+  assert.equal(t.S().date, today);
+  t.w.closeLog(); t.w.openLog(1);
+  assert.equal(t.S().date, '2026-12-15');
+});
+
 test('Kalender zeigt Trainingsdaten, navigiert und wählt einen Tag', () => {
   const logs = [
     log('2026-12-10', 'Rudern', [W(20, 10)]),

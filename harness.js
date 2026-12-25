@@ -95,7 +95,7 @@ function boot(o = {}) {
   const ev = (el, type, init) => el.dispatchEvent(new w.Event(type, { bubbles: true, cancelable: true, ...(init || {}) }));
   const mouse = (el, type, x, y) => el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
   return {
-    w, d, $, T, Chart: FakeChart, app: w.__t, ev, mouse, errors,
+    w, d, $, T, setNow: v => NOW.setTime(new RD(v).getTime()), Chart: FakeChart, app: w.__t, ev, mouse, errors,
     x: code => w.eval(code),
     plain: v => JSON.parse(JSON.stringify(v)),
     call: (fn, ...a) => w.eval(fn + '(' + a.map(v => JSON.stringify(v)).join(',') + ')'),

@@ -281,6 +281,15 @@ function renderPlanBar(){
 }
 function switchPlan(k){S.ap=k;wr(K.A,k);renderPlanBar();render()}
 function onDate(){S.date=$('dateIn').value||iso();$('hdate').textContent=S.date===iso()?'Heute ('+dde(S.date)+')':dde(S.date);updateDateButton();render()}
+// Nach Mitternacht auf den neuen Tag springen, sofern "Heute" gewählt war und kein Eintrag offen ist
+let dayShown=iso();
+function checkDay(){
+  const t=iso();if(t===dayShown||!$('logm').classList.contains('hidden'))return;
+  const follow=S.date===dayShown;dayShown=t;
+  if(follow)$('dateIn').value=t;
+  onDate();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
 let calendarYear=null,calendarMonth=null;
 function updateDateButton(){
   if(!$('dateButtonText'))return;
@@ -366,6 +375,7 @@ function stepW(name,cur,dir){
   return Math.max(0,Math.round((cur+dir*st)*100)/100);
 }
 function openLog(i){
+  checkDay();
   const ex=S.plans[S.ap].exercises[i];if(!ex)return;
   S.en=ex.name;S.et=ex.type;
   const cur=entryFor(S.date,ex.name),last=lastUpTo(ex.name,S.date);
