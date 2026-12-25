@@ -127,7 +127,7 @@ input[type=number]{-moz-appearance:textfield}
     <button onclick="addSet()" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Satz hinzufügen</button>
     <div class="grid grid-cols-2 gap-2"><button onclick="allDone()" class="py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">✓ Alle abhaken</button><button onclick="allNone()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">✕ Alle abwählen</button></div>
     <div><label class="block text-xs font-semibold text-slate-400 mb-1">Notiz (optional)</label>
-      <input id="note" type="text" placeholder="Technik, Gefühl, Geräteeinstellung…" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+      <input id="note" type="text" oninput="if(S.eid)persist()" placeholder="Technik, Gefühl, Geräteeinstellung…" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
     <div class="grid grid-cols-2 gap-2.5">
       <button onclick="saveEntry(false)" class="py-3.5 rounded-2xl bg-slate-800 font-bold text-sm">Speichern</button>
       <button onclick="saveEntry(true)" class="py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm">✓ Speichern + Pause</button>
@@ -405,7 +405,7 @@ function setv(i,f,v){S.sets[i][f]=Math.max(0,parseFloat(v)||0);if(S.eid)persist(
 function allReps(n){S.sets.forEach(s=>s.reps=n);if(S.eid)persist();renderSets();toast('Wdh. auf '+n+' gesetzt')}
 function addSet(){
   const l=S.sets[S.sets.length-1];
-  S.sets.push(S.et==='time'?{seconds:l?+l.seconds||45:45,done:false}:{weight:l?+l.weight||0:15,reps:l?+l.reps||12:12,done:false});renderSets();
+  S.sets.push(S.et==='time'?{seconds:l?+l.seconds||45:45,done:false}:{weight:l?+l.weight||0:15,reps:l?+l.reps||12:12,done:false});if(S.eid)persist();renderSets();
 }
 function delSet(i){
   if(S.sets.length<=1)return;S.sets.splice(i,1);
