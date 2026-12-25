@@ -7,6 +7,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 - Multiple training plans (variants), each with its own exercises and order
 - Exercises can be renamed without losing history and assigned to muscle groups
 - Set logging with weight and reps, weight steps per exercise (even steps with start and end, or your own list), any other weight can be typed in
+- Profile with name, body weight and unit (kg or lb; data is always stored in kg)
 - Rest timer with presets
 - Configurable progress charts (max weight, estimated 1RM, volume, reps and more)
 - Training frequency as a weekly grid with summary stats
