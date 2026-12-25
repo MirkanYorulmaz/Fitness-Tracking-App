@@ -755,7 +755,7 @@ function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workou
 function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-function exportJSON(){dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm},null,2),'application/json');toast('Backup als JSON erstellt! 💾')}
+function exportJSON(){dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');toast('Backup als JSON erstellt! 💾')}
 function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
@@ -777,6 +777,19 @@ function validLogs(a){
     return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object'):[]};
   });
 }
+// Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine
+function restoreSettings(o){
+  if(!o||typeof o!=='object')return;
+  if(typeof o.activePlan==='string'&&S.plans[o.activePlan]){S.ap=o.activePlan;wr(K.A,S.ap)}
+  if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
+  const mets=c=>c.mets===undefined||Array.isArray(c.mets),num=v=>v===undefined||(v>=1&&v<=104);
+  if(Array.isArray(o.cards)){
+    const cards=o.cards.filter(c=>c&&typeof c.id==='string'&&/^[\w-]+$/.test(c.id)&&(c.kind==='freq'?num(c.avg)&&num(c.weeks):c.kind==='chart'&&typeof c.ex==='string'&&TF.some(t=>t[0]===c.tf)&&mets(c)));
+    if(cards.length){S.cards=cards;saveCards()}
+  }
+  const d=o.defaults;
+  if(d&&typeof d==='object'&&mets(d.chart||{})&&num((d.freq||{}).avg)&&num((d.freq||{}).weeks)){S.def=d;wr(KD,d)}
+}
 function importJSON(ev){
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{try{
@@ -784,6 +797,7 @@ function importJSON(ev){
     const logs=validLogs(p.logs),pl=validPlans(p.plans);
     S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
     if(!S.plans[S.ap]){S.ap=firstVis();wr(K.A,S.ap)}
+    restoreSettings(p.settings);
     saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
   }catch(x){toast('Fehler: Ungültige JSON-Datei.',true)}ev.target.value=''};
   r.readAsText(f);
