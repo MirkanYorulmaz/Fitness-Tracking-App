@@ -47,7 +47,8 @@ The tests use their own invented fixture data. They check the app logic, not the
 | File | Purpose |
 |---|---|
 | `index.html` | the whole app (HTML, CSS, JavaScript) |
-| `tailwind.css` | prebuilt stylesheet |
+| `tailwind.css` | generated stylesheet, rebuild with `npm run css` after changing classes |
+| `tailwind.src.css` | Tailwind input file |
 | `chart.umd.min.js` | Chart.js, bundled locally |
 | `capacitor.config.json` | Capacitor configuration |
 | `package.json` | dependencies for the Android build and the tests |
