@@ -98,7 +98,7 @@ test('Übung hinzufügen: Prüfungen, Schrittweite, Zeitübung', () => {
   t.$('addName').value = 'Kabelzug'; t.$('addStep').value = '1.25';
   t.w.addEx();
   const ex = t.S().plans.planA.exercises.at(-1);
-  assert.deepEqual(t.plain(ex), { name: 'Kabelzug', type: 'weight', step: 1.25 });
+  assert.deepEqual(t.plain(ex), { id: ex.id, name: 'Kabelzug', group: '', type: 'weight', step: 1.25 });
   assert.equal(t.$('addm').classList.contains('hidden'), true);
   assert.ok(names(t).includes('Kabelzug'));
   t.w.openAdd(); t.$('addName').value = 'Ohne'; t.w.addEx();
@@ -106,7 +106,7 @@ test('Übung hinzufügen: Prüfungen, Schrittweite, Zeitübung', () => {
   t.w.openAdd(); t.$('addType').value = 'time'; t.w.addTypeChg();
   assert.equal(t.$('addStepRow').classList.contains('hidden'), true);
   t.$('addName').value = 'Seitstütz'; t.$('addStep').value = '5'; t.w.addEx();
-  assert.deepEqual(t.plain(t.S().plans.planA.exercises.at(-1)), { name: 'Seitstütz', type: 'time' });
+  assert.deepEqual(t.plain(t.S().plans.planA.exercises.at(-1)), { id: t.S().plans.planA.exercises.at(-1).id, name: 'Seitstütz', group: '', type: 'time' });
   t.w.openAdd();
   assert.equal(t.$('addType').value, 'weight');
   assert.equal(t.$('addStepRow').classList.contains('hidden'), false);
@@ -129,7 +129,7 @@ test('Verwalten: Pläne und Übungen auflisten, Plan wählen, schließen', () =>
   assert.equal(t.$('manm').classList.contains('hidden'), false);
   assert.equal(t.$('planl').children.length, 2);
   assert.match(t.$('msub').textContent, /Plan A \(Standard\)/);
-  assert.equal(t.$('manl').querySelectorAll('button[title="Stufen einstellen"]').length, 7); // alle außer Planks (Zeit)
+  assert.equal(t.$('manl').querySelectorAll('button[title="Bearbeiten"]').length, 8);
   [...t.$('planl').children][1].querySelectorAll('button')[0].click();
   assert.equal(t.S().me, 'planB');
   assert.match(t.$('msub').textContent, /Plan B/);

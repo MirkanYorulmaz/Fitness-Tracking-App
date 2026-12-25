@@ -13,7 +13,7 @@ test('Beinpresse behält ihre bisherigen Stufen und lässt sich umstellen', () =
   fill(t, { addStep: '10', addMin: '20', addMax: '45' }); t.w.addEx();
   assert.deepEqual([next(20, 1), next(33, 1), next(33, -1), next(40, 1), next(45, 1), next(45, -1), next(20, -1)], [30, 40, 30, 45, 45, 40, 20]);
   // gilt in allen Plänen und bleibt gespeichert
-  for (const k of ['planA', 'planB']) assert.deepEqual(t.store(P)[k].exercises[0], { name: 'Beinpresse', type: 'weight', step: 10, min: 20, max: 45 });
+  for (const k of ['planA', 'planB']) assert.deepEqual(t.store(P)[k].exercises[0], { id: t.S().ex[0].id, name: 'Beinpresse', group: 'Beine', type: 'weight', step: 10, min: 20, max: 45 });
   edit(t, 'Beinpresse', { addStep: '', addMin: '', addMax: '' });
   assert.equal(next(5, 1), 13); // leer = wieder Voreinstellung
 });
@@ -59,6 +59,7 @@ test('dieselbe Übung in einem weiteren Plan übernimmt die Stufen', () => {
   edit(t, 'Facepulls', { addStep: '3' });
   t.w.openAdd('planB'); t.$('addName').value = 'Facepulls'; t.w.addEx();
   assert.equal(t.S().plans.planB.exercises.at(-1).step, 3);
+  assert.equal(t.S().plans.planB.exercises.at(-1), t.S().plans.planA.exercises[6]); // dieselbe Übung
   t.S().plans.planB.exercises.pop();
   t.w.openAdd('planB'); fill(t, { addName: 'Facepulls', addStep: '4' }); t.w.addEx();
   assert.equal(t.S().plans.planA.exercises.find(e => e.name === 'Facepulls').step, 4);
