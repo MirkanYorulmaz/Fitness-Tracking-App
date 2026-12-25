@@ -9,8 +9,10 @@
 <link rel="stylesheet" href="tailwind.css">
 <script src="chart.umd.min.js"></script>
 <style>
-:root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{box-sizing:border-box;color-scheme:dark;padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+header{padding-top:calc(.75rem + env(safe-area-inset-top,0px))!important}
+#logm>div,#calendarModal>div{padding-bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))}
 body{background:#090d16;color:#f8fafc;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}

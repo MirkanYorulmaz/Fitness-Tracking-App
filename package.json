@@ -7,9 +7,9 @@
     "cov": "rm -rf .coverage coverage && TZ=UTC node --test --test-concurrency=1 *.test.js && node report.js"
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/cli": "^6.2.0",
-    "@capacitor/core": "^6.2.0"
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2"
   },
   "devDependencies": {
     "istanbul-lib-coverage": "^3.2.2",

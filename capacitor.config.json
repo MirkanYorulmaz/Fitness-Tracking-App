@@ -2,5 +2,11 @@
   "appId": "de.fittrack.pro",
   "appName": "FitTrack Pro",
   "webDir": "www",
-  "backgroundColor": "#090d16"
+  "backgroundColor": "#090d16",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }
