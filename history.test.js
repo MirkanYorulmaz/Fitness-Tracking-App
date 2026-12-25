@@ -127,3 +127,11 @@ test('Beispieldaten wiederherstellen und alles löschen (mit Rückfrage)', () =>
   assert.equal(t.store(K.L).length, 0);
   assert.match(t.$('hist').textContent, /Noch keine Einträge/);
 });
+
+test('Beispieldaten laden lässt eigene Pläne unverändert', () => {
+  const t = hist(boot());
+  t.w.addPlan();
+  const before = t.plain(t.S().plans);
+  t.w.resetSeed(); t.confirmYes();
+  assert.deepEqual(t.plain(t.S().plans), before);
+});
