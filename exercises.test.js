@@ -96,7 +96,7 @@ test('aus dem Plan entfernte Übungen bleiben bearbeitbar und kommen mit Verlauf
   t.$('restl').querySelector('button').click();
   t.$('addGroup').value = 'Arme'; t.w.addEx();
   t.w.openAdd('planA'); t.$('addName').value = 'facepulls'; t.w.addEx();
-  assert.deepEqual(t.plain(t.S().plans.planA.exercises.at(-1)), { id, name: 'Facepulls', type: 'weight', group: 'Arme', step: 2.5 });
+  assert.deepEqual(t.plain(t.S().plans.planA.exercises.at(-1)), { id, name: 'Facepulls', type: 'weight', group: 'Arme' });
   assert.equal(t.$('restl').textContent, '');
   t.w.openAdd('planB'); t.$('addName').value = 'Facepulls'; t.$('addType').value = 'time'; t.w.addEx();
   assert.ok(t.toasts().some(m => /schon als Kraft-Übung/.test(m)));

@@ -28,7 +28,7 @@ input[type=number]{-moz-appearance:textfield}
 
 <header class="sticky top-0 z-30 card px-4 py-3 flex items-center justify-between shadow-lg" style="backdrop-filter:blur(12px)">
   <div class="flex items-center gap-2.5">
-    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg">🏋️</div>
+    <button id="profBtn" onclick="openProf()" title="Profil" aria-label="Profil öffnen" class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg font-extrabold text-white"></button>
     <div><h1 class="text-base font-bold leading-none">FitTrack Pro</h1><p id="hdate" class="text-xs text-slate-400 mt-1 font-medium"></p></div>
   </div>
   <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-full px-2.5 py-1.5">
@@ -175,14 +175,26 @@ input[type=number]{-moz-appearance:textfield}
     <div id="addStepRow" class="space-y-3">
       <div><label for="addMode" class="block text-xs font-semibold text-slate-400 mb-1">Gewichtsstufen bei + / −</label><select id="addMode" onchange="addModeChg()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="grid">Gleichmäßige Schritte</option><option value="list">Eigene Liste</option></select></div>
       <div id="addGrid" class="flex gap-2">
-        <div class="flex-1 min-w-0"><label for="addStep" class="block text-xs font-semibold text-slate-400 mb-1">Schritt (kg)</label><input id="addStep" type="number" step="any" inputmode="decimal" placeholder="2,5" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-        <div class="flex-1 min-w-0"><label for="addMin" class="block text-xs font-semibold text-slate-400 mb-1">Ab (kg)</label><input id="addMin" type="number" step="any" inputmode="decimal" placeholder="0" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-        <div class="flex-1 min-w-0"><label for="addMax" class="block text-xs font-semibold text-slate-400 mb-1">Bis (kg)</label><input id="addMax" type="number" step="any" inputmode="decimal" placeholder="offen" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+        <div class="flex-1 min-w-0"><label for="addStep" class="block text-xs font-semibold text-slate-400 mb-1">Schritt (<span data-unit></span>)</label><input id="addStep" type="number" step="any" inputmode="decimal" placeholder="2,5" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+        <div class="flex-1 min-w-0"><label for="addMin" class="block text-xs font-semibold text-slate-400 mb-1">Ab (<span data-unit></span>)</label><input id="addMin" type="number" step="any" inputmode="decimal" placeholder="0" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+        <div class="flex-1 min-w-0"><label for="addMax" class="block text-xs font-semibold text-slate-400 mb-1">Bis (<span data-unit></span>)</label><input id="addMax" type="number" step="any" inputmode="decimal" placeholder="offen" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
       </div>
-      <div id="addListRow"><label for="addList" class="block text-xs font-semibold text-slate-400 mb-1">Stufen in kg, mit Leerzeichen getrennt</label><input id="addList" type="text" placeholder="z. B. 5 10 12,5 20" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+      <div id="addListRow"><label for="addList" class="block text-xs font-semibold text-slate-400 mb-1">Stufen in <span data-unit></span>, mit Leerzeichen getrennt</label><input id="addList" type="text" placeholder="z. B. 5 10 12,5 20" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
       <p id="addPrev" class="text-[11px] text-slate-400"></p>
     </div>
     <div class="flex gap-2"><button onclick="$('addm').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Abbrechen</button><button id="addOk" onclick="addEx()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs"></button></div>
+  </div>
+</div>
+<div id="profm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-3">
+    <h3 class="text-base font-extrabold">Profil</h3>
+    <div><label for="profName" class="block text-xs font-semibold text-slate-400 mb-1">Name</label><input id="profName" type="text" maxlength="40" placeholder="Dein Name" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+    <div class="flex gap-2">
+      <div class="flex-1 min-w-0"><label for="profWeight" class="block text-xs font-semibold text-slate-400 mb-1">Körpergewicht</label><input id="profWeight" type="number" step="any" inputmode="decimal" placeholder="optional" oninput="S.pkg=toKg(numIn(this.value),$('profUnit').value)" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+      <div class="flex-1 min-w-0"><label for="profUnit" class="block text-xs font-semibold text-slate-400 mb-1">Einheit</label><select id="profUnit" onchange="showProfWeight()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="kg">kg</option><option value="lb">lb (Pfund)</option></select></div>
+    </div>
+    <p class="text-[11px] text-slate-400">Die Einheit gilt für alle Gewichte in der App. Vorhandene Einträge werden umgerechnet angezeigt. Dein Profil bleibt auf diesem Gerät und in deinen Backups.</p>
+    <div class="flex gap-2"><button onclick="$('profm').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Abbrechen</button><button onclick="saveProf()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Speichern</button></div>
   </div>
 </div>
 <div id="manm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
@@ -214,7 +226,7 @@ input[type=number]{-moz-appearance:textfield}
 
 <script>
 const $=id=>document.getElementById(id);
-const K={L:'fittrack_logs_v1',P:'fittrack_plans_v1',W:'fittrack_warmups_v1',A:'fittrack_active_plan_v1',T:'fittrack_timer_preset_v1',X:'fittrack_exercises_v1'};
+const K={L:'fittrack_logs_v1',P:'fittrack_plans_v1',W:'fittrack_warmups_v1',A:'fittrack_active_plan_v1',T:'fittrack_timer_preset_v1',X:'fittrack_exercises_v1',U:'fittrack_profile_v1'};
 const X=(n,t)=>({name:n,type:t||'weight'});
 const DEF={
   planA:{name:'Plan A (Standard)',exercises:[X('Beinpresse'),X('Brustpresse'),X('Latzug'),X('Rudern'),X('Hyperextensions'),X('Schulter seitlich heben'),X('Facepulls'),X('Planks','time')]},
@@ -236,7 +248,7 @@ const sd=d=>d.split('-').reverse().slice(0,2).join('.')+'.';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lc=s=>String(s||'').toLowerCase();
 
-let S={ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
+let S={prof:{name:'',weight:0,unit:'kg'},ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
 
 function rd(k,fb){try{const v=localStorage.getItem(k);return v===null?fb:JSON.parse(v)}catch(e){return fb}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -244,6 +256,27 @@ const saveL=()=>wr(K.L,S.logs),saveP=()=>{wr(K.P,S.plans);saveX()},saveW=()=>wr(
 
 // Nur eigene Schlüssel zählen, sonst gälte z. B. "constructor" als Plan
 const hasPlan=k=>Object.prototype.hasOwnProperty.call(S.plans,k);
+// ---------- Profil und Einheit ----------
+// Gespeichert wird immer in kg, umgerechnet wird nur bei Anzeige und Eingabe
+const LB=.45359237,unit=()=>S.prof.unit;
+const toU=(kg,u=unit())=>u==='lb'?r2((+kg||0)/LB):typeof kg==='number'?r2(kg):kg;
+const r4=v=>Math.round(v*1e4)/1e4,toKg=(v,u=unit())=>u==='lb'?r4(v*LB):v;
+const cfgU=c=>unit()==='kg'?c:c.steps?{steps:c.steps.map(v=>toU(v))}:{step:toU(c.step),min:toU(c.min),max:toU(c.max)};
+const stdStep=()=>unit()==='lb'?toKg(5):2.5;
+function validProf(o){
+  o=o&&typeof o==='object'?o:{};
+  return {name:typeof o.name==='string'?o.name.trim().slice(0,40):'',weight:numIn(o.weight),unit:o.unit==='lb'?'lb':'kg'};
+}
+function showProf(){$('profBtn').innerHTML=S.prof.name?esc([...S.prof.name][0].toUpperCase()):'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>'}
+function showProfWeight(){$('profWeight').value=S.pkg?toU(S.pkg,$('profUnit').value):''}
+function openProf(){
+  $('profName').value=S.prof.name;$('profUnit').value=unit();S.pkg=S.prof.weight;showProfWeight();$('profm').classList.remove('hidden');
+}
+function saveProf(){
+  S.prof=validProf({name:$('profName').value,weight:S.pkg,unit:$('profUnit').value});wr(K.U,S.prof);
+  showProf();$('profm').classList.add('hidden');tab(curTab);toast('Profil gespeichert ✓');
+}
+
 // ---------- Übungen: feste ID je Übung ----------
 // S.ex enthält jede Übung genau einmal. Pläne verweisen auf dieselben Objekte, Einträge über exId.
 // Der Name steht zusätzlich in den Einträgen, damit Backups lesbar bleiben.
@@ -274,6 +307,7 @@ function saveX(){
   S.ex=S.ex.filter(e=>used.has(e.id));wr(K.X,S.ex);
 }
 function renameEx(e,n){
+  if(!e.step&&!e.steps&&e.type==='weight')setSteps(e,JSON.parse(JSON.stringify(stepCfg(e)))); // Voreinstellung hing am alten Namen
   const old=e.name;e.name=n;
   S.logs.forEach(l=>{if(l.exId===e.id)l.exercise=n});
   cardsInit();S.cards.forEach(c=>{if(c.ex===old)c.ex=n});
@@ -288,6 +322,7 @@ function exOpts(cur){
 }
 
 function load(){
+  S.prof=validProf(rd(K.U,null));
   const l=rd(K.L,null);S.logs=Array.isArray(l)?l:seed();if(!Array.isArray(l))saveL();
   const p=rd(K.P,null),own={};
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
@@ -430,7 +465,7 @@ function sum(e){
   if(!e||!e.sets||!e.sets.length)return '';
   const n=openN(e),open=n?' · '+n+' offen':'';
   if(e.type==='time')return e.sets.map(s=>s.seconds+'s').join(' · ')+open;
-  return e.sets.map(s=>s.weight+'kg').join(' → ')+' ('+e.sets.map(s=>s.reps).join('/')+' Wdh)'+open;
+  return e.sets.map(s=>toU(s.weight)+unit()).join(' → ')+' ('+e.sets.map(s=>s.reps).join('/')+' Wdh)'+open;
 }
 function render(){
   const pl=S.plans[S.ap];let done=0;
@@ -457,17 +492,19 @@ function render(){
 // ---------- Log-Modal ----------
 // Voreinstellungen für bekannte Geräte, solange an der Übung nichts eingestellt ist
 const DEFSTEP=[['beinpresse',{step:8,min:5,max:245}],['latzug',{step:5,min:10}],['rudern',{step:5,min:10}],['schulter seitlich heben',{step:5,min:5}]];
-const defStep=n=>(DEFSTEP.find(d=>d[0]===lc(n).trim())||[0,{step:2.5}])[1];
+const defStep=n=>(DEFSTEP.find(d=>d[0]===lc(n).trim())||[0,{step:stdStep()}])[1];
 const stepCfg=e=>e.step||e.steps?e:defStep(e.name);
 const r2=v=>Math.round(v*100)/100;
 // Nächste Stufe über oder unter dem Gewicht. Mit Startgewicht rasten freie Werte auf der nächsten Stufe ein
+// Gerechnet wird in kg; Unterschiede unter EPS entstehen nur durch das Umrechnen von Pfund
+const EPS=.005;
 function nextStep(c,cur,dir){
-  if(c.steps){const v=dir>0?c.steps.find(x=>x>cur):c.steps.filter(x=>x<cur).pop();return v===undefined?cur:v}
+  if(c.steps){const v=dir>0?c.steps.find(x=>x>cur+EPS):c.steps.filter(x=>x<cur-EPS).pop();return v===undefined?cur:v}
   const lo=c.min||0,hi=c.max||Infinity;
-  if(dir>0?cur>=hi:cur<=lo)return cur;
-  if(!c.min)return Math.min(hi,Math.max(0,r2(cur+dir*c.step)));
-  const k=(cur-lo)/c.step,n=dir>0?Math.floor(k+1e-6)+1:Math.ceil(k-1e-6)-1;
-  return Math.min(hi,Math.max(lo,r2(lo+n*c.step)));
+  if(dir>0?cur>=hi-EPS:cur<=lo+EPS)return cur;
+  if(!c.min)return Math.min(hi,Math.max(0,r4(cur+dir*c.step)));
+  const k=(cur-lo)/c.step,e=EPS/c.step,n=dir>0?Math.floor(k+e)+1:Math.ceil(k-e)-1;
+  return Math.min(hi,Math.max(lo,r4(lo+n*c.step)));
 }
 const allEx=()=>Object.values(S.plans).flatMap(p=>p.exercises);
 function stepW(name,cur,dir){
@@ -476,8 +513,8 @@ function stepW(name,cur,dir){
 }
 const de=v=>String(v).replace('.',',');
 function stepText(c){
-  if(c.steps)return c.steps.map(de).join(' · ')+' kg';
-  return de(c.step)+'-kg-Schritte'+(c.min?' ab '+de(c.min)+' kg':'')+(c.max?' bis '+de(c.max)+' kg':'');
+  c=cfgU(c);const u=unit();if(c.steps)return c.steps.map(de).join(' · ')+' '+u;
+  return de(c.step)+'-'+u+'-Schritte'+(c.min?' ab '+de(c.min)+' '+u:'')+(c.max?' bis '+de(c.max)+' '+u:'');
 }
 function openLog(i){
   checkDay();
@@ -491,7 +528,7 @@ function openLog(i){
   const tpl=cur||last;
   $('mhint').textContent=cur?(last&&last.id!==cur.id?'Vorlage vom '+dde(last.date)+': '+sum(last):'Bearbeite Eintrag vom '+dde(cur.date)):last?'Vorlage vom '+dde(last.date)+': '+sum(last):'Erster Eintrag für diese Übung';
   if(tpl&&tpl.sets&&tpl.sets.length){S.sets=JSON.parse(JSON.stringify(tpl.sets));if(!cur)S.sets.forEach(s=>s.done=false)}
-  else S.sets=ex.type==='time'?[{seconds:45},{seconds:45},{seconds:45}]:[{weight:15,reps:12},{weight:20,reps:12},{weight:25,reps:12}];
+  else S.sets=ex.type==='time'?[{seconds:45},{seconds:45},{seconds:45}]:(unit()==='lb'?[30,45,55]:[15,20,25]).map(v=>({weight:toKg(v),reps:12}));
   $('note').value=cur?(cur.note||''):'';
   renderSets();$('logm').classList.remove('hidden');
 }
@@ -501,7 +538,7 @@ function renderSets(){
   $('sets').innerHTML=S.sets.map((s,i)=>{
     const field=time
       ?`<button onclick="adj(${i},'seconds',-1)" class="b w-9 h-9">−5</button><input type="number" inputmode="numeric" value="${esc(s.seconds)}" onchange="setv(${i},'seconds',this.value)" class="inp w-16 h-9 text-sm text-emerald-400"><button onclick="adj(${i},'seconds',1)" class="b w-9 h-9">+5</button>`
-      :`<button onclick="adj(${i},'weight',-1)" class="b w-7 h-9">−</button><input type="number" step="any" inputmode="decimal" value="${esc(s.weight)}" onchange="setv(${i},'weight',this.value)" class="inp w-12 h-9 text-xs">
+      :`<button onclick="adj(${i},'weight',-1)" class="b w-7 h-9">−</button><input type="number" step="any" inputmode="decimal" value="${esc(toU(s.weight))}" onchange="setv(${i},'weight',this.value)" class="inp w-12 h-9 text-xs">
         <button onclick="adj(${i},'weight',1)" class="b w-7 h-9">+</button><span class="w-1"></span>
         <button onclick="adj(${i},'reps',-1)" class="b w-6 h-9 text-xs">−</button><input type="number" inputmode="numeric" value="${esc(s.reps)}" onchange="setv(${i},'reps',this.value)" class="inp w-9 h-9 text-xs text-emerald-400"><button onclick="adj(${i},'reps',1)" class="b w-6 h-9 text-xs">+</button>`;
     return `<div class="flex items-center gap-1.5 p-2 rounded-2xl border ${s.done?'bg-emerald-950/40 border-emerald-500/50':'bg-slate-950 border-slate-800'}">
@@ -516,7 +553,7 @@ function adj(i,f,dir){
   S.sets[i][f]=f==='weight'?stepW(S.en,cur,dir):f==='reps'?Math.max(0,cur+dir):Math.max(0,cur+dir*5);
   if(S.eid)persist();renderSets();
 }
-function setv(i,f,v){S.sets[i][f]=Math.max(0,parseFloat(v)||0);if(S.eid)persist();renderSets()}
+function setv(i,f,v){v=Math.max(0,parseFloat(v)||0);S.sets[i][f]=f==='weight'?toKg(v):v;if(S.eid)persist();renderSets()}
 function allReps(n){S.sets.forEach(s=>s.reps=n);if(S.eid)persist();renderSets();toast('Wdh. auf '+n+' gesetzt')}
 function addSet(){
   const l=S.sets[S.sets.length-1];
@@ -573,11 +610,15 @@ function fillAdd(e){
   $('addName').value=c.name||'';$('addType').value=c.type||'weight';
   $('addType').classList.toggle('hidden',!!e);
   $('addGroup').innerHTML='<option value="">'+(e?'Ohne Muskelgruppe':'Automatisch oder ohne')+'</option>'+GRP.map(g=>`<option>${g}</option>`).join('');$('addGroup').value=c.group||'';
-  const st=e?stepCfg(e):{};
+  const st=e?cfgU(stepCfg(e)):{};
+  document.querySelectorAll('[data-unit]').forEach(x=>x.textContent=unit());$('addStep').placeholder=de(toU(stdStep()));
   $('addMode').value=st.steps?'list':'grid';
   $('addStep').value=st.step||'';$('addMin').value=st.min||'';$('addMax').value=st.max||'';$('addList').value=(st.steps||[]).map(de).join(' ');
+  S.stepIn=stepIn();
   addTypeChg();addModeChg();$('addm').classList.remove('hidden');
 }
+// Unveränderte Stufen nicht neu speichern, sonst entstünden beim Umrechnen Rundungsfehler
+const stepIn=()=>['addMode','addStep','addMin','addMax','addList'].map(k=>$(k).value).join('|');
 function addTypeChg(){$('addStepRow').classList.toggle('hidden',$('addType').value==='time')}
 function addModeChg(){
   const list=$('addMode').value==='list';
@@ -591,18 +632,18 @@ function parseSteps(t){
 const cleanSteps=a=>[...new Set(a.map(numIn).filter(v=>v>0))].sort((x,y)=>x-y);
 // Stufen aus dem Fenster: leeres Objekt = Voreinstellung, Text = Fehlermeldung
 function readSteps(){
-  if($('addMode').value==='list'){const steps=parseSteps($('addList').value);return steps.length?{steps}:'Bitte mindestens eine Stufe eingeben.'}
+  if($('addMode').value==='list'){const steps=parseSteps($('addList').value);return steps.length?{steps:steps.map(v=>toKg(v))}:'Bitte mindestens eine Stufe eingeben.'}
   const step=numIn($('addStep').value),min=numIn($('addMin').value),max=numIn($('addMax').value);
   if(!step&&!min&&!max)return {};
   if(max&&max<=min)return '„Bis“ muss größer als „Ab“ sein.';
-  return {step:step||2.5,...(min?{min}:{}),...(max?{max}:{})};
+  return {step:step?toKg(step):stdStep(),...(min?{min:toKg(min)}:{}),...(max?{max:toKg(max)}:{})};
 }
 function stepPrev(){
-  const c=readSteps();if(typeof c==='string'){$('addPrev').textContent=c;return}
-  const cfg=stepCfg({name:$('addName').value,...c}),v=cfg.steps?cfg.steps.slice(0,6):[cfg.min||cfg.step];
+  const c=S.edit&&stepIn()===S.stepIn?S.edit:readSteps();if(typeof c==='string'){$('addPrev').textContent=c;return}
+  const cfg=stepCfg({...c,name:c.name||$('addName').value}),v=cfg.steps?cfg.steps.slice(0,6):[cfg.min||cfg.step];
   while(!cfg.steps&&v.length<6){const n=nextStep(cfg,v[v.length-1],1);if(n===v[v.length-1])break;v.push(n)}
   const more=nextStep(cfg,v[v.length-1],1)>v[v.length-1];
-  $('addPrev').textContent='Stufen: '+v.map(de).join(' · ')+(more?' …':'')+' kg. Andere Gewichte kannst du immer frei eintippen.';
+  $('addPrev').textContent='Stufen: '+v.map(x=>de(toU(x))).join(' · ')+(more?' …':'')+' '+unit()+'. Andere Gewichte kannst du immer frei eintippen.';
 }
 const setSteps=(e,c)=>{['step','min','max','steps'].forEach(k=>delete e[k]);Object.assign(e,c)};
 function addEx(){
@@ -617,7 +658,7 @@ function addEx(){
   if(typeof c==='string')return toast(c,true);
   if(e){
     if(n!==e.name)renameEx(e,n);
-    e.group=g;if(e.type==='weight')setSteps(e,c);
+    e.group=g;if(e.type==='weight'&&stepIn()!==S.stepIn)setSteps(e,c);
   }else{
     // Eine schon bekannte Übung behält Verlauf, Muskelgruppe und Stufen, außer es wurde etwas Neues gewählt
     const x=linkEx({name:n,type:t});
@@ -799,14 +840,14 @@ function drawChart(c){
   const rows=S.logs.filter(l=>l.exercise===c.ex&&l.date>=cut).sort((a,b)=>a.date.localeCompare(b.date));
   // Ein Eintrag ohne abgehakten Satz zählt komplett (z. B. nachträglich erfasst)
   const setsOf=l=>{const all=l.sets||[];return all.some(s=>s.done)?all.filter(s=>s.done):all};
-  const M=c.met,unit=' '+MET[M][1],sum=(ss,f)=>ss.reduce((a,s)=>a+f(s),0);
-  const W=s=>+s.weight||0,R=s=>+s.reps||0,T=s=>+s.seconds||0,r1=v=>Math.round(v*10)/10;
+  const M=c.met,un=' '+(MET[M][1]==='kg'?unit():MET[M][1]),sum=(ss,f)=>ss.reduce((a,s)=>a+f(s),0);
+  const W=s=>toU(+s.weight||0),R=s=>+s.reps||0,T=s=>+s.seconds||0,r1=v=>Math.round(v*10)/10;
   const val=l=>{const ss=setsOf(l);
     if(M==='maxS')return Math.max(0,...ss.map(T));
     if(M==='totS')return sum(ss,T);
     if(M==='maxW')return Math.max(0,...ss.map(W));
     if(M==='rm')return r1(Math.max(0,...ss.map(s=>W(s)*(1+R(s)/30))));
-    if(M==='vol')return sum(ss,s=>W(s)*R(s));
+    if(M==='vol')return r1(sum(ss,s=>W(s)*R(s)));
     if(M==='totR')return sum(ss,R);
     if(M==='avgR')return ss.length?r1(sum(ss,R)/ss.length):0;
     return Math.max(0,...ss.map(R))};
@@ -814,7 +855,7 @@ function drawChart(c){
   const diff=vals.length>1?r1(vals[vals.length-1]-vals[0]):null;
   const kp=(t,v,col)=>`<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400">${t}</p><p class="text-base font-extrabold ${col}">${v}</p></div>`;
   const kb=$('kp_'+c.id);kb.style.display=cf.kpi===false?'none':'';
-  kb.innerHTML=kp('Rekord (PR)',vals.length?Math.max(...vals)+unit:'--','text-emerald-400')+kp('Entwicklung',diff===null?'--':(diff>0?'+':'')+diff+unit,diff>0?'text-emerald-400':diff<0?'text-rose-400':'text-white')+kp('Einheiten',rows.length,'text-sky-400');
+  kb.innerHTML=kp('Rekord (PR)',vals.length?Math.max(...vals)+un:'--','text-emerald-400')+kp('Entwicklung',diff===null?'--':(diff>0?'+':'')+diff+un,diff>0?'text-emerald-400':diff<0?'text-rose-400':'text-white')+kp('Einheiten',rows.length,'text-sky-400');
   const pal=['#10b981','#38bdf8','#f59e0b','#f472b6','#a78bfa','#f87171'];
   const n=multi?Math.max(0,...rows.map(r=>setsOf(r).length)):1;
   const ds=multi?Array.from({length:n},(_,i)=>({label:'Satz '+(i+1),data:rows.map(r=>{const s=setsOf(r)[i];return s?R(s):null}),borderColor:pal[i%6],backgroundColor:pal[i%6],tension:.2,cubicInterpolationMode:'monotone',pointRadius:4,spanGaps:true}))
@@ -825,7 +866,7 @@ function drawChart(c){
     yr.min=Math.max(0,Math.floor((lo-pad)/u)*u);yr.max=Math.max(Math.ceil((hi+pad)/u)*u,yr.min+u)}
   CH[c.id]=new Chart($('cv_'+c.id),{type:'line',data:{labels:rows.map(r=>sd(r.date)),datasets:ds},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
-      plugins:{legend:{display:multi,labels:{color:'#cbd5e1',boxWidth:10}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+unit}}},
+      plugins:{legend:{display:multi,labels:{color:'#cbd5e1',boxWidth:10}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+un}}},
       scales:{x:{ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#94a3b8',maxTicksLimit:6},grid:{color:'rgba(255,255,255,.05)'},min:yr.min,max:yr.max}}}});
 }
 // Karten gedrückt halten (ca. 0,4 s), dann ziehen und loslassen
@@ -941,9 +982,9 @@ async function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   return true;
 }
-async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
+async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
 async function exportTXT(){
-  const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),''],by={};
+  const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),...(S.prof.name?['Name: '+S.prof.name]:[]),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
   Object.keys(by).forEach(d=>{L.push('=== '+dde(d)+(S.warm[d]?' [Aufwärmen Schultern ✓]':'')+' ===');by[d].forEach(l=>L.push('- '+l.exercise+': '+sum(l)+(l.note?' | Notiz: '+l.note:'')));L.push('')});
   const ok=await dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8');if(ok)toast(ok===true?'TXT-Datei erstellt! 📄':'TXT-Datei in „'+ok+'“ gespeichert! 📄');
@@ -979,6 +1020,7 @@ function validLogs(a){
 // Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine
 function restoreSettings(o){
   if(!o||typeof o!=='object')return;
+  if(o.profile&&typeof o.profile==='object'){S.prof=validProf(o.profile);wr(K.U,S.prof);showProf()}
   if(typeof o.activePlan==='string'&&hasPlan(o.activePlan)){S.ap=o.activePlan;wr(K.A,S.ap)}
   if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
   const mets=c=>c.mets===undefined||Array.isArray(c.mets),num=v=>v===undefined||(v>=1&&v<=104);
@@ -1004,7 +1046,7 @@ function importJSON(ev){
 }
 
 // ---------- Start ----------
-load();
+load();showProf();
 $('dateIn').value=S.date;$('hdate').textContent='Heute ('+dde(S.date)+')';updateDateButton();
 updT();switchPlan(S.ap);tab('training');
 </script>
