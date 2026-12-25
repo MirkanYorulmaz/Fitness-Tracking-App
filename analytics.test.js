@@ -170,6 +170,20 @@ test('Karten: hinzufügen, ändern, entfernen', () => {
   assert.equal(t.$('cards').children.length, 2);
 });
 
+test('Trainingsfrequenz lässt sich nach dem Löschen wieder hinzufügen', () => {
+  const t = openTab(boot());
+  const btns = [...t.d.querySelectorAll('[data-add-freq]')];
+  assert.equal(btns.length, 2);
+  assert.ok(btns.every(b => b.classList.contains('hidden')));
+  t.w.delCard('freq');
+  assert.ok(btns.every(b => !b.classList.contains('hidden')));
+  btns[0].click();
+  assert.deepEqual(t.plain(t.S().cards.map(c => c.kind)), ['chart', 'freq']);
+  assert.ok(btns.every(b => b.classList.contains('hidden')));
+  t.w.addFreq();                                           // nur eine Karte möglich
+  assert.equal(t.S().cards.length, 2);
+});
+
 test('Karte hinzufügen: ohne freie Übung mit Daten wird die erste Übung genommen', () => {
   const t = openTab(boot({ storage: withCards([], [one('c1', { ex: 'Beinpresse' }), { id: 'freq', kind: 'freq' }]) }));
   t.S().plans.planA.exercises = []; t.S().plans.planB.exercises = [];
