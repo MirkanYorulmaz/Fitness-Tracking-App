@@ -2,6 +2,7 @@
 <html lang="de" class="dark">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FitTrack Pro – Dein Workout-Log</title>
 <meta name="claude:search" content="Mobiles Workout-Log auf Deutsch: Übungen pro Trainingsplan abhaken, Sätze mit Gewicht und Wiederholungen erfassen, Pausentimer nutzen, Fortschritt im Diagramm verfolgen und Verlauf als JSON oder TXT sichern. Dunkles Design, ähnlich einer Gym-Tracker-App.">
@@ -426,10 +427,10 @@ function renderSets(){
   const time=S.et==='time';
   $('sets').innerHTML=S.sets.map((s,i)=>{
     const field=time
-      ?`<button onclick="adj(${i},'seconds',-1)" class="b w-9 h-9">−5</button><input type="number" inputmode="numeric" value="${s.seconds}" onchange="setv(${i},'seconds',this.value)" class="inp w-16 h-9 text-sm text-emerald-400"><button onclick="adj(${i},'seconds',1)" class="b w-9 h-9">+5</button>`
-      :`<button onclick="adj(${i},'weight',-1)" class="b w-7 h-9">−</button><input type="number" step="0.5" inputmode="decimal" value="${s.weight}" onchange="setv(${i},'weight',this.value)" class="inp w-12 h-9 text-xs">
+      ?`<button onclick="adj(${i},'seconds',-1)" class="b w-9 h-9">−5</button><input type="number" inputmode="numeric" value="${esc(s.seconds)}" onchange="setv(${i},'seconds',this.value)" class="inp w-16 h-9 text-sm text-emerald-400"><button onclick="adj(${i},'seconds',1)" class="b w-9 h-9">+5</button>`
+      :`<button onclick="adj(${i},'weight',-1)" class="b w-7 h-9">−</button><input type="number" step="0.5" inputmode="decimal" value="${esc(s.weight)}" onchange="setv(${i},'weight',this.value)" class="inp w-12 h-9 text-xs">
         <button onclick="adj(${i},'weight',1)" class="b w-7 h-9">+</button><span class="w-1"></span>
-        <button onclick="adj(${i},'reps',-1)" class="b w-6 h-9 text-xs">−</button><input type="number" inputmode="numeric" value="${s.reps}" onchange="setv(${i},'reps',this.value)" class="inp w-9 h-9 text-xs text-emerald-400"><button onclick="adj(${i},'reps',1)" class="b w-6 h-9 text-xs">+</button>`;
+        <button onclick="adj(${i},'reps',-1)" class="b w-6 h-9 text-xs">−</button><input type="number" inputmode="numeric" value="${esc(s.reps)}" onchange="setv(${i},'reps',this.value)" class="inp w-9 h-9 text-xs text-emerald-400"><button onclick="adj(${i},'reps',1)" class="b w-6 h-9 text-xs">+</button>`;
     return `<div class="flex items-center gap-1.5 p-2 rounded-2xl border ${s.done?'bg-emerald-950/40 border-emerald-500/50':'bg-slate-950 border-slate-800'}">
       <span class="w-5 text-center text-xs font-bold ${s.done?'text-emerald-400':'text-slate-400'}">${s.done?'✓':i+1}</span>
       <div class="flex-1 flex items-center justify-center gap-1 min-w-0">${field}</div>
@@ -518,7 +519,7 @@ function renderManage(){
   $('msub').textContent='Übungen von „'+pl.name+'“';
   $('manl').innerHTML=pl.exercises.map((e,i)=>`<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
     <span class="flex-1 min-w-0 text-sm font-semibold truncate">${esc(e.name)}</span>
-    ${e.type==='weight'&&!FIXSTEP.includes(lc(e.name))?`<input type="number" step="0.5" inputmode="decimal" value="${e.step||''}" placeholder="Schritt" onchange="exStep(${i},this.value)" class="inp w-16 h-8 text-xs" title="Schrittweite in kg">`:''}
+    ${e.type==='weight'&&!FIXSTEP.includes(lc(e.name))?`<input type="number" step="0.5" inputmode="decimal" value="${esc(e.step||'')}" placeholder="Schritt" onchange="exStep(${i},this.value)" class="inp w-16 h-8 text-xs" title="Schrittweite in kg">`:''}
     <button onclick="mv(${i},-1)" class="b w-8 h-8 text-xs">▲</button><button onclick="mv(${i},1)" class="b w-8 h-8 text-xs">▼</button><button onclick="rm(${i})" class="b w-8 h-8 text-xs text-rose-400">✕</button></div>`).join('')
     +`<button onclick="openAdd(S.me)" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Übung hinzufügen</button>`;
 }
@@ -813,19 +814,26 @@ async function exportTXT(){
   Object.keys(by).forEach(d=>{L.push('=== '+dde(d)+(S.warm[d]?' [Aufwärmen Schultern ✓]':'')+' ===');by[d].forEach(l=>L.push('- '+l.exercise+': '+sum(l)+(l.note?' | Notiz: '+l.note:'')));L.push('')});
   const ok=await dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8');if(ok)toast(ok===true?'TXT-Datei erstellt! 📄':'TXT-Datei in „'+ok+'“ gespeichert! 📄');
 }
+// Zahl aus einem Backup lesen, alles andere wird 0
+const numIn=v=>{const n=parseFloat(String(v).replace(',','.'));return n>0&&isFinite(n)?n:0};
 function validPlans(p){
   const ok={};
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{
     const x=p[k];if(!/^[\w-]+$/.test(k)||!x||!Array.isArray(x.exercises))return;
-    ok[k]={...x,name:String(x.name||'Plan'),exercises:x.exercises.filter(e=>e&&typeof e.name==='string'&&e.name.trim())};
+    ok[k]={...x,name:String(x.name||'Plan'),exercises:x.exercises.filter(e=>e&&typeof e.name==='string'&&e.name.trim()).map(e=>{const {step,...ex}=e,st=numIn(step);return st?{...ex,step:st}:ex})};
   });
   return ok;
+}
+function validSet(s){
+  const o={done:!!s.done};
+  ['weight','reps','seconds'].forEach(f=>{if(f in s)o[f]=numIn(s[f])});
+  return o;
 }
 // Prüft alle Einträge eines Backups, bevor etwas gespeichert wird
 function validLogs(a){
   return a.map((l,i)=>{
     if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||isNaN(new Date(l.date+'T12:00:00')))throw 0;
-    return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object'):[]};
+    return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object').map(validSet):[]};
   });
 }
 // Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine

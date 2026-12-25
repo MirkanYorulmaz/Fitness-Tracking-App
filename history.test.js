@@ -218,6 +218,34 @@ test('JSON-Import: fehlende Sätze und unsichere IDs werden bereinigt', async ()
   assert.equal(t.$('hist').children.length, 1);
 });
 
+test('JSON-Import: Zahlenfelder nehmen nur Zahlen an', async () => {
+  const t = boot(), evil = '"><img src=x onerror=alert(1)>';
+  t.w.importJSON(file(t, JSON.stringify({
+    logs: [
+      { date: '2026-12-14', exercise: 'Rudern', type: 'weight', sets: [{ weight: evil, reps: evil, done: true, extra: evil }, { weight: '12,5', reps: 8, done: true }, { weight: -5, reps: [evil] }] },
+      { date: '2026-12-14', exercise: 'Planks', type: 'time', sets: [{ seconds: evil, done: true }, { seconds: 40, done: true }] }
+    ],
+    plans: { planA: { name: 'A', exercises: [{ name: 'Rudern 2', type: 'weight', step: evil }, { name: 'Curls', type: 'weight', step: 1.25 }, { name: 'Rudern', type: 'weight' }, { name: 'Planks', type: 'time' }] } }
+  })));
+  await wait(60);
+  assert.deepEqual(t.plain(t.S().logs.map(l => l.sets)), [
+    [{ done: true, weight: 0, reps: 0 }, { done: true, weight: 12.5, reps: 8 }, { done: false, weight: 0, reps: 0 }],
+    [{ done: true, seconds: 0 }, { done: true, seconds: 40 }]
+  ]);
+  assert.deepEqual(t.plain(t.S().plans.planA.exercises.map(e => e.step ?? null)), [null, 1.25, null, null]);
+});
+
+test('Bereits gespeicherte unsichere Werte werden maskiert angezeigt', () => {
+  const evil = '"><img src=x>';
+  const t = boot({ storage: {
+    [K.L]: [{ id: 'a', date: '2026-12-14', exercise: 'Curls', type: 'weight', sets: [{ weight: evil, reps: evil, done: true }] }, { id: 'b', date: '2026-12-14', exercise: 'Planks', type: 'time', sets: [{ seconds: evil, done: true }] }],
+    fittrack_plans_v1: { planA: { name: 'A', exercises: [{ name: 'Curls', type: 'weight', step: evil }, { name: 'Planks', type: 'time' }] } }
+  } });
+  t.w.openLog(0); assert.equal(t.$('sets').querySelector('img'), null);
+  t.w.openLog(1); assert.equal(t.$('sets').querySelector('img'), null);
+  t.w.openManage(); assert.equal(t.$('manl').querySelector('img'), null);
+});
+
 test('Beispieldaten wiederherstellen und alles löschen (mit Rückfrage)', () => {
   const t = hist(boot({ storage: { [K.L]: logs() } }));
   t.w.resetSeed(); t.confirmYes();
