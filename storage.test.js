@@ -26,12 +26,20 @@ test('gespeicherte Pläne inkl. eigener Pläne werden geladen', () => {
   const t = boot({ storage: { [K.P]: { planA: { name: 'A neu', exercises: [{ name: 'X', type: 'weight' }] }, mein: { name: 'Mein', exercises: [], visible: false } } } });
   assert.equal(t.S().plans.planA.name, 'A neu');
   assert.equal(t.S().plans.mein.name, 'Mein');
-  assert.equal(t.S().plans.planB.name, 'Plan B (Variante)'); // fehlender Plan bleibt auf Standard
+  assert.equal(t.S().plans.planB, undefined); // gelöschter Plan kommt nicht zurück
 });
 
 test('ungültige Planstruktur wird ignoriert', () => {
   const t = boot({ storage: { [K.P]: { planA: { name: 'kaputt' }, planB: null } } });
   assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
+});
+
+test('gelöschter Standardplan bleibt nach dem Neustart gelöscht', () => {
+  const t = boot();
+  t.w.delPlan('planA'); t.confirmYes();
+  const again = boot({ storage: { [K.P]: t.store(K.P), [K.A]: '"planA"' } });
+  assert.deepEqual(Object.keys(again.S().plans), ['planB']);
+  assert.equal(again.S().ap, 'planB');
 });
 
 test('aktiver Plan wird wiederhergestellt, unbekannter ignoriert', () => {

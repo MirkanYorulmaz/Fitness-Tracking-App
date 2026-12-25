@@ -228,10 +228,11 @@ const saveL=()=>wr(K.L,S.logs),saveP=()=>wr(K.P,S.plans),saveW=()=>wr(K.W,S.warm
 
 function load(){
   const l=rd(K.L,null);S.logs=Array.isArray(l)?l:seed();if(!Array.isArray(l))saveL();
-  const p=rd(K.P,null);
-  if(p&&typeof p==='object'){Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))S.plans[k]=p[k]})}else saveP();
+  const p=rd(K.P,null),own={};
+  if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
+  if(Object.keys(own).length)S.plans=own;else saveP();
   S.warm=rd(K.W,{})||{};
-  const a=rd(K.A,'planA');if(S.plans[a])S.ap=a;
+  const a=rd(K.A,'planA');S.ap=S.plans[a]?a:firstVis();
   tSec=+rd(K.T,90)||90;tLeft=tSec;
 }
 
