@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions: {}
 jobs:
   key:
     name: Schlüssel prüfen
@@ -22,6 +23,8 @@ jobs:
   build:
     name: Bauen
     needs: key
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
