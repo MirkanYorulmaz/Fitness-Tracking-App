@@ -16,7 +16,7 @@ fs.writeFileSync(APPFILE, SCRIPT);
 const inst = createInstrumenter({ coverageVariable: '__coverage__', esModules: false, produceSourceMap: false });
 const INSTRUMENTED = inst.instrumentSync(SCRIPT, APPFILE);
 // Zugriff auf interne let/const-Variablen der App für die Tests
-const TAIL = `;window.__t={get S(){return S},get tLeft(){return tLeft},set tLeft(v){tLeft=v},get tSec(){return tSec},get tInt(){return tInt},get curTab(){return curTab},CH,K,KC,KD,LP,DEF,MET,HINT,TF,WM,TM,DEFC,DEFF,FIXSTEP,DEMO};`;
+const TAIL = `;window.__t={get S(){return S},get tLeft(){return tLeft},set tLeft(v){tLeft=v},get tSec(){return tSec},get tInt(){return tInt},get curTab(){return curTab},CH,K,KC,KD,DEF,MET,HINT,TF,WM,TM,DEFC,DEFF,DEFSTEP,DEMO};`;
 
 // Feste, frei erfundene Testdaten (unabhängig von den Beispieldaten der App).
 // Wird automatisch geladen, wenn ein Test keine eigenen Einträge vorgibt (oder boot({ demo: true }) die App-Beispieldaten will).

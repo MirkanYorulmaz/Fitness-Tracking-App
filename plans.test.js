@@ -129,7 +129,7 @@ test('Verwalten: Pläne und Übungen auflisten, Plan wählen, schließen', () =>
   assert.equal(t.$('manm').classList.contains('hidden'), false);
   assert.equal(t.$('planl').children.length, 2);
   assert.match(t.$('msub').textContent, /Plan A \(Standard\)/);
-  assert.equal(t.$('manl').querySelectorAll('input[type=number]').length, 3); // Brustpresse, Hyperextensions, Facepulls (4 haben feste Stufen, Planks ist Zeit)
+  assert.equal(t.$('manl').querySelectorAll('button[title="Stufen einstellen"]').length, 7); // alle außer Planks (Zeit)
   [...t.$('planl').children][1].querySelectorAll('button')[0].click();
   assert.equal(t.S().me, 'planB');
   assert.match(t.$('msub').textContent, /Plan B/);
@@ -144,9 +144,8 @@ test('Schrittweite, Reihenfolge und Entfernen in der Verwaltung', () => {
   t.w.openManage();
   const ex = t.S().plans.planA.exercises;
   const idx = ex.findIndex(e => e.name === 'Brustpresse');
-  t.w.exStep(idx, '5'); assert.equal(ex[idx].step, 5);
-  t.w.exStep(idx, '2,5'); assert.equal(ex[idx].step, 2.5);
-  t.w.exStep(idx, ''); assert.equal(ex[idx].step, undefined);
+  t.w.openEdit('Brustpresse'); t.$('addStep').value = '5'; t.w.addEx(); assert.equal(ex[idx].step, 5);
+  t.w.openEdit('Brustpresse'); t.$('addStep').value = ''; t.w.addEx(); assert.equal(ex[idx].step, undefined);
   t.w.mv(1, -1); assert.equal(ex[0].name, 'Brustpresse');
   t.w.mv(0, -1); assert.equal(ex[0].name, 'Brustpresse'); // am Rand nichts
   t.w.mv(ex.length - 1, 1); assert.equal(ex.at(-1).name, 'Planks');
