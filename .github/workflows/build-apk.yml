@@ -19,6 +19,8 @@ jobs:
       - run: npm install --omit=dev
       - run: npx cap add android
       - run: npx cap sync android
+      - name: App-Icon einbinden
+        run: npx --yes @capacitor/assets@4.0.0 generate --android --splashBackgroundColor '#090d16' --splashBackgroundColorDark '#090d16'
       - name: Vibration erlauben
         run: |
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
