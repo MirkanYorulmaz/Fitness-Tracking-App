@@ -123,6 +123,31 @@ test('JSON-Import: ungültige Dateien und fehlende Auswahl', async () => {
   assert.equal(t.w.importJSON({ target: { files: [] } }), undefined);
 });
 
+test('Backup sichert Diagramme, Standardwerte, aktiven Plan und Pausenzeit', async () => {
+  const a = boot();
+  a.w.tab('analytics'); a.w.addCard(); a.w.cardSet('c1', 'tf', '3m'); a.w.openSet('c1'); a.w.saveDefault();
+  a.w.switchPlan('planB'); a.w.preset(120); a.w.exportJSON();
+  const text = a.w.__blobs[0].parts[0], b = boot();
+  b.w.importJSON(file(b, text));
+  await wait(60);
+  b.w.tab('analytics');
+  assert.deepEqual(b.plain(b.S().cards), a.plain(a.S().cards));
+  assert.equal(b.S().def.chart.tf, '3m');
+  assert.equal(b.S().ap, 'planB');
+  assert.equal(b.$('ttext').textContent, '02:00');
+});
+
+test('Backup: ungültige Einstellungen werden übergangen', async () => {
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: logs(), settings: { activePlan: 'weg', restSeconds: 'x', cards: [null, { id: 'c1', kind: 'chart', ex: 'Rudern', tf: 'nie' }, { id: 'f', kind: 'freq', weeks: 1e9 }], defaults: { chart: { mets: 5 } } } })));
+  await wait(60);
+  t.w.tab('analytics');
+  assert.equal(t.S().ap, 'planA');
+  assert.equal(t.app.tSec, 90);
+  assert.deepEqual(t.plain(t.S().cards.map(c => c.kind)), ['chart', 'freq']);
+  assert.deepEqual(t.plain(t.S().def), {});
+});
+
 test('JSON-Import: Datei mit ungültigen Einträgen ändert nichts', async () => {
   const good = { date: '2026-12-10', exercise: 'Rudern', sets: [] };
   for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, exercise: ' ' }]) {
