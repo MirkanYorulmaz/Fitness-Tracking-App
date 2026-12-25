@@ -39,6 +39,8 @@ Keep the keystore and password in a safe place and never commit them. Without th
 
 With the signing key in place, the build also produces the `FitTrack-Pro-AAB` artifact, the app bundle for Google Play.
 
+The version code is the workflow run number, the version name comes from `package.json`.
+
 ## Backup
 
 Before an update, export your data under **Verlauf & Backup → JSON Export** and restore it afterwards with **JSON Import**. Uninstalling the app deletes the local data.
