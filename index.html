@@ -741,12 +741,18 @@ function exportTXT(){
   Object.keys(by).forEach(d=>{L.push('=== '+dde(d)+(S.warm[d]?' [Aufwärmen Schultern ✓]':'')+' ===');by[d].forEach(l=>L.push('- '+l.exercise+': '+sum(l)+(l.note?' | Notiz: '+l.note:'')));L.push('')});
   dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8');toast('TXT-Datei erstellt! 📄');
 }
+function validPlans(p){
+  const ok={};
+  if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))ok[k]=p[k]});
+  return ok;
+}
 function importJSON(ev){
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{try{
     const p=JSON.parse(e.target.result);if(!p||!Array.isArray(p.logs))throw 0;
-    S.logs=p.logs;if(p.plans&&p.plans.planA&&p.plans.planB)S.plans=p.plans;if(p.warmups)S.warm=p.warmups;
-    saveL();saveP();saveW();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
+    S.logs=p.logs;const pl=validPlans(p.plans);if(Object.keys(pl).length)S.plans=pl;if(p.warmups)S.warm=p.warmups;
+    if(!S.plans[S.ap]){S.ap=firstVis();wr(K.A,S.ap)}
+    saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
   }catch(x){toast('Fehler: Ungültige JSON-Datei.',true)}ev.target.value=''};
   r.readAsText(f);
 }

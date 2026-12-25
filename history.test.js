@@ -102,6 +102,15 @@ test('JSON-Import: nur Einträge, Pläne bleiben', async () => {
   assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
 });
 
+test('JSON-Import: eigene Pläne ohne planA und planB werden übernommen', async () => {
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: logs(), plans: { mein: { name: 'Mein Plan', exercises: [] }, kaputt: null } })));
+  await wait(60);
+  assert.deepEqual(Object.keys(t.S().plans), ['mein']);
+  assert.equal(t.S().ap, 'mein');
+  assert.match(t.$('planbar').textContent, /Mein Plan/);
+});
+
 test('JSON-Import: ungültige Dateien und fehlende Auswahl', async () => {
   const t = boot();
   const n = t.S().logs.length;
