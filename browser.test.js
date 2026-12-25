@@ -1,0 +1,134 @@
+// Prüft die App in einem echten Chrome im Handyformat: Darstellung, Diagramme, Dateien, Berührung.
+// jsdom (alle anderen Tests) berechnet kein Layout und nutzt eine Chart.js-Attrappe.
+// Anderer Browser: CHROME_PATH=/pfad/zu/chrome
+const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright-core');
+const { boot, log, W } = require('./harness');
+const URL_ = 'http://localhost/';
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript' };
+const NOW = new Date('2026-12-14T10:00:00Z');
+const fixtures = () => { const t = boot(); return t.plain(t.S().logs).map(({ exId, ...l }) => l); };
+
+let browser, missing;
+test.before(async () => {
+  try { browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }); }
+  catch (e) { if (process.env.CI || process.env.CHROME_PATH) throw e; missing = 'Chrome nicht gefunden'; }
+});
+test.after(() => browser && browser.close());
+
+// Startet die App und schlägt am Ende bei jedem Fehler in der Konsole fehl (auch bei Verstößen gegen die CSP)
+const inApp = (name, fn, o = {}) => test(name, { todo: o.todo }, async t => {
+  if (missing) return t.skip(missing);
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+  try {
+    const page = await ctx.newPage(), errors = [];
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await ctx.route('**/*', r => {
+      const u = new URL(r.request().url()), f = path.join(__dirname, u.pathname === '/' ? 'index.html' : path.basename(u.pathname));
+      if (u.pathname === '/favicon.ico') return r.fulfill({ status: 204 });
+      return u.origin + '/' === URL_ && fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] }) : r.abort();
+    });
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript(logs => { if (!localStorage.length) localStorage.setItem('fittrack_logs_v1', JSON.stringify(logs)); }, o.logs || fixtures());
+    await page.goto(URL_);
+    await fn(page);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+// Elemente, die seitlich aus dem Bildschirm ragen (absichtlich scrollbare Leisten ausgenommen)
+const overflow = page => page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => {
+  const r = e.getBoundingClientRect();
+  return r.width && r.height && !e.closest('#planbar') && (r.left < -1 || r.right > innerWidth + 1);
+}).map(e => e.tagName + '#' + e.id + ' ' + e.textContent.trim().slice(0, 30)));
+
+inApp('Browser: Kalender steht in sieben Spalten unter dem richtigen Wochentag', async page => {
+  await page.locator('#dateButton').tap();
+  const cells = await page.locator('#calendarGrid > *').evaluateAll(a => a.map(e => { const r = e.getBoundingClientRect(); return { t: e.firstChild ? e.firstChild.textContent : '', x: r.left + r.width / 2, y: r.top }; }));
+  const at = t => cells.find(c => c.t === t);
+  assert.equal(new Set(cells.slice(0, 7).map(c => Math.round(c.x))).size, 7);
+  for (const [head, days] of [['Di', ['1', '8', '29']], ['Mo', ['7', '14', '28']], ['So', ['6', '27']]])
+    for (const d of days) assert.ok(Math.abs(at(d).x - at(head).x) < 1, d + '. steht nicht unter ' + head);
+  assert.ok(at('7').y > at('6').y);
+  await page.locator('#calendarGrid button', { hasText: /^3$/ }).tap();
+  assert.equal(await page.locator('#hdate').textContent(), '03.12.2026');
+});
+
+inApp('Browser: Seiten und Fenster passen auf ein schmales Handy', async page => {
+  const views = [["tab('training')"], ["tab('analytics')"], ["tab('history')"],
+    ["tab('training');openLog(0)", '#logm'], ["openLog(7)", '#logm'], ["openCalendar()", '#calendarModal'], ["openAdd()", '#addm'], ["openEdit('Beinpresse')", '#addm'],
+    ["openProf()", '#profm'], ["openManage()", '#manm'], ["tab('analytics');openOrder()", '#orderm'], ["openSet(S.cards[0].id)", '#setm'], ["clearAll()", '#conf']];
+  for (const [code, modal] of views) {
+    await page.evaluate(code);
+    assert.deepEqual(await overflow(page), [], code);
+    if (!modal) continue;
+    const box = await page.locator(modal + ' > div').boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 741, code + ' ragt über den Bildschirm');
+    await page.locator(modal).evaluate(e => e.classList.add('hidden'));
+  }
+});
+
+inApp('Browser: letzte Einträge jeder Seite sind nicht von der unteren Leiste verdeckt', async page => {
+  for (const [tab, last] of [['training', '#tab-training > button'], ['analytics', '#tab-analytics > p'], ['history', '#hist > :last-child']]) {
+    await page.locator('#nav-' + tab).tap();
+    // zwei Bilder warten: die App stellt beim Wechsel selbst noch die Scrollposition her
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo(0, document.documentElement.scrollHeight); r(); }))));
+    const a = await page.locator(last).boundingBox(), nav = await page.locator('nav').boundingBox();
+    assert.ok(a.y + a.height <= nav.y, tab);
+  }
+});
+
+inApp('Browser: Training per Berührung erfassen, übersteht das Neuladen', async page => {
+  await page.locator('#list > div').first().tap();
+  await page.locator('#sets input').first().fill('47.5');
+  await page.locator('#mtitle').tap();                   // Eingabe abschließen
+  await page.locator('#sets button', { hasText: 'OK' }).first().tap();
+  await page.locator('#logm button', { hasText: /^Speichern$/ }).tap();
+  await page.reload();
+  assert.match(await page.locator('#list > div').first().textContent(), /47\.5kg.*2 offen/);
+});
+
+// Bekannter Fehler: Das Übernehmen der Zahl zeichnet die Sätze neu, der angetippte Knopf verschwindet dabei
+inApp('Browser: „OK“ direkt nach dem Eintippen eines Gewichts hakt den Satz ab', async page => {
+  await page.locator('#list > div').first().tap();
+  await page.locator('#sets input').first().fill('47.5');
+  await page.locator('#sets button', { hasText: 'OK' }).first().tap();
+  assert.deepEqual(await page.evaluate(() => S.sets[0]), { weight: 47.5, reps: 12, done: true });
+}, { todo: 'erster Tipp auf „OK“ geht verloren' });
+
+inApp('Browser: Diagramm wird mit Chart.js wirklich gezeichnet', async page => {
+  await page.locator('#nav-analytics').tap();
+  const r = await page.evaluate(async () => {
+    const ch = Object.values(CH)[0]; ch.update('none');
+    const c = ch.canvas, px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let line = 0; for (let i = 0; i < px.length; i += 4) if (px[i] === 16 && px[i + 1] === 185 && px[i + 2] === 129 && px[i + 3] === 255) line++;
+    const m = ch.getDatasetMeta(0).data.map(p => p.y);
+    return { line, points: m.length, rising: m.at(-1) < m[0], w: c.clientWidth };
+  });
+  assert.ok(r.line > 200, 'keine Linie gezeichnet');
+  assert.equal(r.points, 6);
+  assert.ok(r.rising && r.w > 200);
+});
+
+inApp('Browser: JSON-Export lässt sich nach „Alles löschen“ wieder einlesen', async page => {
+  await page.locator('#nav-history').tap();
+  const logs = () => page.evaluate(() => JSON.parse(localStorage.getItem('fittrack_logs_v1'))), before = await logs();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByText('JSON Export').tap()]);
+  assert.equal(d.suggestedFilename(), 'workout-backup-2026-12-14.json');
+  const buffer = fs.readFileSync(await d.path());
+  await page.getByText('Alles löschen').tap(); await page.locator('#cy').tap();
+  assert.deepEqual(await logs(), []);
+  await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer });
+  await page.getByText('Einträge importiert').waitFor();
+  assert.deepEqual(await logs(), before);
+});
+
+inApp('Browser: lange Namen und Notizen sprengen das Layout nicht', async page => {
+  for (const t of ['training', 'history', 'analytics']) {
+    await page.evaluate("tab('" + t + "')");
+    assert.deepEqual(await overflow(page), [], t);
+  }
+}, { logs: [log('2026-12-14', 'Beinpresse', Array.from({ length: 8 }, () => W(102.5, 12)), { note: 'Donaudampfschifffahrtsgesellschaft'.repeat(4) }),
+  log('2026-12-14', 'Schulterdrückenanderkabelzugmaschine'.repeat(3), [W(20, 10)])] });

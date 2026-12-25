@@ -461,3 +461,8 @@ test('Diagramm-Auswahl ohne Treffer in der Zeitachse und Seite springt nicht', (
   t.w.cardSet('c1', 'tf', '3m');
   assert.equal(t.w.scrollY, 250);
 });
+
+test('Frequenz: „Diesen Monat“ zählt nicht den gleichen Monat im Vorjahr', () => {
+  const t = openTab(boot({ storage: withCards([bp('2025-12-10', [W(29, 10)]), bp('2026-12-10', [W(37, 10)])]) }));
+  assert.match(kp(t), /Diesen Monat1Ø/);
+});
