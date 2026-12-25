@@ -64,10 +64,15 @@ jobs:
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: FitTrack-Pro-APK
+          name: FitTrack-Probe-APK
           path: android/app/build/outputs/apk/*/*.apk
       - uses: actions/upload-artifact@v4
         if: steps.key.outputs.signed == 'true'
         with:
           name: FitTrack-Pro-AAB
           path: android/app/build/outputs/bundle/release/*.aab
+      - name: Signatur prüfen
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs android/app/build/outputs/apk/release/*.apk
+          $BT/aapt2 dump badging android/app/build/outputs/apk/release/*.apk | grep -E "^package|application-label:"

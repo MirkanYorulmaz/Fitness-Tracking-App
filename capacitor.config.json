@@ -1,6 +1,6 @@
 {
-  "appId": "de.fittrack.pro",
-  "appName": "FitTrack Pro",
+  "appId": "de.fittrack.pro.probe",
+  "appName": "FitTrack Probe",
   "webDir": "www",
   "backgroundColor": "#090d16",
   "plugins": {
