@@ -328,24 +328,27 @@ function toggleWarm(){S.warm[S.date]=$('warm').checked;saveW();if($('warm').chec
 const entryFor=(d,n)=>{const m=S.logs.filter(l=>l.date===d&&lc(l.exercise)===lc(n));return m[m.length-1]||null};
 const lastBefore=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
 const lastUpTo=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<=d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+// Offene Sätze eines begonnenen Eintrags (ohne abgehakten Satz zählt er komplett)
+const openN=e=>{const s=(e&&e.sets)||[];return s.some(x=>x.done)?s.filter(x=>!x.done).length:0};
 function sum(e){
   if(!e||!e.sets||!e.sets.length)return '';
-  if(e.type==='time')return e.sets.map(s=>s.seconds+'s').join(' · ');
-  return e.sets.map(s=>s.weight+'kg').join(' → ')+' ('+e.sets.map(s=>s.reps).join('/')+' Wdh)';
+  const n=openN(e),open=n?' · '+n+' offen':'';
+  if(e.type==='time')return e.sets.map(s=>s.seconds+'s').join(' · ')+open;
+  return e.sets.map(s=>s.weight+'kg').join(' → ')+' ('+e.sets.map(s=>s.reps).join('/')+' Wdh)'+open;
 }
 function render(){
   const pl=S.plans[S.ap];let done=0;
   $('warm').checked=!!S.warm[S.date];
   $('list').innerHTML=pl.exercises.map((e,i)=>{
-    const t=entryFor(S.date,e.name);if(t)done++;
+    const t=entryFor(S.date,e.name),part=openN(t)>0;if(t&&!part)done++;
     const last=lastBefore(e.name,S.date);
-    const sub=t?`<p class="text-xs font-semibold text-emerald-400 mt-1">${esc(sum(t))}</p>`
+    const sub=t?`<p class="text-xs font-semibold ${part?'text-amber-300':'text-emerald-400'} mt-1">${esc(sum(t))}</p>`
       :last?`<p class="text-xs text-slate-400 mt-1">Letztes Mal (${sd(last.date)}): <span class="text-slate-300 font-medium">${esc(sum(last))}</span></p>`
       :`<p class="text-xs text-slate-500 mt-1">Noch keine Daten – Tippen zum Starten</p>`;
     const note=t&&t.note?`<span class="inline-block mt-1.5 text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/25 px-2 py-0.5 rounded-md">📝 ${esc(t.note)}</span>`:'';
-    return `<div onclick="openLog(${i})" class="card rounded-2xl p-3.5 cursor-pointer active:scale-[0.99] ${t?'border-emerald-500/40 bg-emerald-950/20':''}">
+    return `<div onclick="openLog(${i})" class="card rounded-2xl p-3.5 cursor-pointer active:scale-[0.99] ${part?'border-amber-500/25':t?'border-emerald-500/40 bg-emerald-950/20':''}">
       <div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0">
-        <div ${t?`onclick="event.stopPropagation();resetDone(${i})" title="Zurücksetzen"`:''} class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${t?'bg-emerald-500 text-slate-950':'bg-slate-800 border border-slate-700 text-slate-400'}">${t?'✓':i+1}</div>
+        <div ${t?`onclick="event.stopPropagation();resetDone(${i})" title="Zurücksetzen"`:''} class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${part?'bg-amber-500/15 text-amber-300':t?'bg-emerald-500 text-slate-950':'bg-slate-800 border border-slate-700 text-slate-400'}">${t&&!part?'✓':i+1}</div>
         <div class="min-w-0"><div class="flex items-center gap-2"><h3 class="text-sm font-bold truncate">${esc(e.name)}</h3>${e.type==='time'?'<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">Zeit</span>':''}</div>${sub}${note}</div>
       </div><div class="p-2 rounded-xl bg-slate-800/60 text-slate-400 shrink-0 text-sm">${t?'✎':'＋'}</div></div></div>`;
   }).join('');

@@ -99,7 +99,7 @@ test('Speichern ohne abgehakten Satz speichert nichts', () => {
 
 test('Speichern mit abgehaktem Satz, Notiz und Pause', () => {
   const t = boot();
-  t.w.openLog(2); t.w.tog(0);
+  t.w.openLog(2); t.w.allDone();
   t.$('note').value = '  neue Einstellung  ';
   t.T.clear();
   t.w.saveEntry(true);
@@ -109,6 +109,17 @@ test('Speichern mit abgehaktem Satz, Notiz und Pause', () => {
   assert.equal(t.$('pbar').style.width, '13%');
   assert.match(t.$('list').children[2].textContent, /neue Einstellung/);
   assert.match(t.$('list').children[2].textContent, /✓/);
+});
+
+test('Teilweise abgehakte Übung zählt nicht als erledigt und nennt offene Sätze', () => {
+  const t = boot();
+  t.w.openLog(0); t.w.tog(0); t.w.closeLog();
+  assert.equal(t.$('ptext').textContent, '0 / 8 erledigt');
+  assert.match(t.$('list').children[0].textContent, /· 2 offen/);
+  assert.doesNotMatch(t.$('list').children[0].textContent, /✓/);
+  t.w.openLog(0); t.w.allDone(); t.w.closeLog();
+  assert.equal(t.$('ptext').textContent, '1 / 8 erledigt');
+  assert.doesNotMatch(t.$('list').children[0].textContent, /offen/);
 });
 
 test('Speichern ohne Pause startet keinen Timer', () => {
