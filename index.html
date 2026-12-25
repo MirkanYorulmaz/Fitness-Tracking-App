@@ -231,13 +231,15 @@ function rd(k,fb){try{const v=localStorage.getItem(k);return v===null?fb:JSON.pa
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 const saveL=()=>wr(K.L,S.logs),saveP=()=>wr(K.P,S.plans),saveW=()=>wr(K.W,S.warm);
 
+// Nur eigene Schlüssel zählen, sonst gälte z. B. "constructor" als Plan
+const hasPlan=k=>Object.prototype.hasOwnProperty.call(S.plans,k);
 function load(){
   const l=rd(K.L,null);S.logs=Array.isArray(l)?l:seed();if(!Array.isArray(l))saveL();
   const p=rd(K.P,null),own={};
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
   if(Object.keys(own).length)S.plans=own;else saveP();
   S.warm=rd(K.W,{})||{};
-  const a=rd(K.A,'planA');S.ap=S.plans[a]?a:firstVis();
+  const a=rd(K.A,'planA');S.ap=hasPlan(a)?a:firstVis();
   tSec=+rd(K.T,90)||90;tLeft=tSec;
 }
 
@@ -839,7 +841,7 @@ function validLogs(a){
 // Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine
 function restoreSettings(o){
   if(!o||typeof o!=='object')return;
-  if(typeof o.activePlan==='string'&&S.plans[o.activePlan]){S.ap=o.activePlan;wr(K.A,S.ap)}
+  if(typeof o.activePlan==='string'&&hasPlan(o.activePlan)){S.ap=o.activePlan;wr(K.A,S.ap)}
   if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
   const mets=c=>c.mets===undefined||Array.isArray(c.mets),num=v=>v===undefined||(v>=1&&v<=104);
   if(Array.isArray(o.cards)){
@@ -855,7 +857,7 @@ function importJSON(ev){
     const p=JSON.parse(e.target.result);if(!p||!Array.isArray(p.logs))throw 0;
     const logs=validLogs(p.logs),pl=validPlans(p.plans);
     S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
-    if(!S.plans[S.ap]){S.ap=firstVis();wr(K.A,S.ap)}
+    if(!hasPlan(S.ap)){S.ap=firstVis();wr(K.A,S.ap)}
     restoreSettings(p.settings);
     saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
   }catch(x){toast('Fehler: Ungültige JSON-Datei.',true)}ev.target.value=''};

@@ -45,6 +45,7 @@ test('gelöschter Standardplan bleibt nach dem Neustart gelöscht', () => {
 test('aktiver Plan wird wiederhergestellt, unbekannter ignoriert', () => {
   assert.equal(boot({ storage: { [K.A]: '"planB"' } }).S().ap, 'planB');
   assert.equal(boot({ storage: { [K.A]: '"gibtsnicht"' } }).S().ap, 'planA');
+  assert.equal(boot({ storage: { [K.A]: '"constructor"' } }).S().ap, 'planA');
 });
 
 test('Timer-Voreinstellung und Aufwärmen werden geladen', () => {
