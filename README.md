@@ -38,6 +38,8 @@ Updates only install over an existing version if both are signed with the same k
 Add two secrets under **Settings → Secrets and variables → Actions**: `KEYSTORE_BASE64` (the base64 output) and `KEYSTORE_PASSWORD`.
 Keep the keystore and password in a safe place and never commit them. Without the secrets the build falls back to a debug APK with a changing key.
 
+The key is only available to a separate signing job that runs no npm or Gradle code. Package versions are fixed in `package-lock.json`; commit it whenever you change dependencies.
+
 With the signing key in place, the build also produces the `FitTrack-Pro-AAB` artifact, the app bundle for Google Play.
 
 The version code is the workflow run number, the version name comes from `package.json`.
@@ -50,7 +52,7 @@ Before an update, export your data under **Verlauf & Backup → JSON Export** an
 
 Automated tests run in Node with jsdom (a simulated browser) and measure coverage with Istanbul.
 
-    npm install
+    npm ci
     npm test        # tests only
     npm run cov     # tests + coverage report
 
