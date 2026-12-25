@@ -15,6 +15,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 ## Privacy
 
 All data is stored locally on the device. There are no accounts, no server requests and no trackers.
+Android's cloud backup is turned off, so your data does not end up in your Google account. Use the JSON export to keep a copy.
 The built-in sample data (three days: today, 3 and 7 days ago) is invented.
 
 ## Building the APK

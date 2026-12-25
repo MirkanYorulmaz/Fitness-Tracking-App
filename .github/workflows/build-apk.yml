@@ -25,6 +25,10 @@ jobs:
         run: |
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.VIBRATE' android/app/src/main/AndroidManifest.xml
+      - name: Cloud-Backup abschalten
+        run: |
+          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
       - name: Version setzen
         run: |
           VERSION=$(node -p "require('./package.json').version")
