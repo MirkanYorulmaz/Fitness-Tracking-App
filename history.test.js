@@ -194,6 +194,14 @@ test('Backup: ungültige Einstellungen werden übergangen', async () => {
   assert.deepEqual(t.plain(t.S().def), {});
 });
 
+test('Backup: "constructor" gilt nicht als aktiver Plan', async () => {
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: logs(), settings: { activePlan: 'constructor' } })));
+  await wait(60);
+  assert.equal(t.S().ap, 'planA');
+  assert.equal(t.errors.length, 0);
+});
+
 test('JSON-Import: Datei mit ungültigen Einträgen ändert nichts', async () => {
   const good = { date: '2026-12-10', exercise: 'Rudern', sets: [] };
   for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, exercise: ' ' }]) {
