@@ -23,9 +23,19 @@ The build runs through GitHub Actions (`.github/workflows/build-apk.yml`):
 
 1. Push changes to `main` or start the workflow manually under **Actions**.
 2. After about 5–8 minutes, download the `FitTrack-Pro-APK` artifact.
-3. Install `app-debug.apk` on your device.
+3. Install the APK on your device.
 
-The build produces a debug APK. To install it, you need to allow "Install unknown apps" for the app you open the file with.
+To install it, you need to allow "Install unknown apps" for the app you open the file with.
+
+### Signing key
+
+Updates only install over an existing version if both are signed with the same key. Create one key, once:
+
+    keytool -genkeypair -storetype PKCS12 -keystore release.keystore -alias fittrack -keyalg RSA -keysize 4096 -validity 10000
+    base64 -w0 release.keystore      # macOS: base64 -i release.keystore
+
+Add two secrets under **Settings → Secrets and variables → Actions**: `KEYSTORE_BASE64` (the base64 output) and `KEYSTORE_PASSWORD`.
+Keep the keystore and password in a safe place and never commit them. Without the secrets the build falls back to a debug APK with a changing key.
 
 ## Backup
 
