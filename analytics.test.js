@@ -314,7 +314,7 @@ test('Frequenz: nur gewählte Kacheln, Raster optional', () => {
   assert.equal(t.$('fsub').textContent, '');
   const t2 = openTab(boot({ storage: withCards(freqLogs, [one('c1'), { id: 'freq', kind: 'freq', kMonth: false, avg: 4, weeks: 4 }]) }));
   assert.equal(t2.$('fkpi').children.length, 2);
-  assert.equal(t2.$('fkpi').style.gridTemplateColumns, 'repeat(2,1fr)');
+  assert.equal(t2.$('fkpi').style.gridTemplateColumns, 'repeat(2, 1fr)');
   assert.equal(t2.$('fgrid').children.length, 5);
   assert.match(kp(t2), /Ø pro Woche \(4 Wo\.\)/);
 });
