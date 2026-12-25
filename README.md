@@ -63,6 +63,7 @@ The tests use their own invented fixture data. They check the app logic, not the
 | `index.html` | the whole app (HTML, CSS, JavaScript) |
 | `tailwind.css` | prebuilt stylesheet |
 | `chart.umd.min.js` | Chart.js, bundled locally |
+| `assets/` | app icon, turned into all Android sizes during the build |
 | `capacitor.config.json` | Capacitor configuration |
 | `package.json` | dependencies for the Android build and the tests |
 | `harness.js`, `report.js`, `*.test.js` | automated tests |
