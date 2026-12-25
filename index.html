@@ -764,14 +764,25 @@ function exportTXT(){
 }
 function validPlans(p){
   const ok={};
-  if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))ok[k]=p[k]});
+  if(p&&typeof p==='object')Object.keys(p).forEach(k=>{
+    const x=p[k];if(!/^[\w-]+$/.test(k)||!x||!Array.isArray(x.exercises))return;
+    ok[k]={...x,name:String(x.name||'Plan'),exercises:x.exercises.filter(e=>e&&typeof e.name==='string'&&e.name.trim())};
+  });
   return ok;
+}
+// Prüft alle Einträge eines Backups, bevor etwas gespeichert wird
+function validLogs(a){
+  return a.map((l,i)=>{
+    if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||isNaN(new Date(l.date+'T12:00:00')))throw 0;
+    return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object'):[]};
+  });
 }
 function importJSON(ev){
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{try{
     const p=JSON.parse(e.target.result);if(!p||!Array.isArray(p.logs))throw 0;
-    S.logs=p.logs;const pl=validPlans(p.plans);if(Object.keys(pl).length)S.plans=pl;if(p.warmups)S.warm=p.warmups;
+    const logs=validLogs(p.logs),pl=validPlans(p.plans);
+    S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
     if(!S.plans[S.ap]){S.ap=firstVis();wr(K.A,S.ap)}
     saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
   }catch(x){toast('Fehler: Ungültige JSON-Datei.',true)}ev.target.value=''};
