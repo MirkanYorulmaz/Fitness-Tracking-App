@@ -41,7 +41,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: >
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease bundleRelease
           -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.keystore"
           -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
           -Pandroid.injected.signing.key.alias=fittrack
@@ -54,3 +54,8 @@ jobs:
         with:
           name: FitTrack-Pro-APK
           path: android/app/build/outputs/apk/*/*.apk
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.signed == 'true'
+        with:
+          name: FitTrack-Pro-AAB
+          path: android/app/build/outputs/bundle/release/*.aab

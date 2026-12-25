@@ -37,6 +37,8 @@ Updates only install over an existing version if both are signed with the same k
 Add two secrets under **Settings → Secrets and variables → Actions**: `KEYSTORE_BASE64` (the base64 output) and `KEYSTORE_PASSWORD`.
 Keep the keystore and password in a safe place and never commit them. Without the secrets the build falls back to a debug APK with a changing key.
 
+With the signing key in place, the build also produces the `FitTrack-Pro-AAB` artifact, the app bundle for Google Play.
+
 ## Backup
 
 Before an update, export your data under **Verlauf & Backup → JSON Export** and restore it afterwards with **JSON Import**. Uninstalling the app deletes the local data.
