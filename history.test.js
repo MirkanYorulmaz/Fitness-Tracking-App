@@ -222,7 +222,8 @@ test('JSON-Import: fehlende Sätze und unsichere IDs werden bereinigt', async ()
   await wait(60);
   assert.match(t.S().logs[0].id, /^log_\d+_0$/);
   assert.deepEqual(t.plain(t.S().logs[0].sets), []);
-  assert.deepEqual(t.plain(t.S().plans), { gut: { name: 'Plan', exercises: [{ name: 'Rudern', type: 'weight' }] } });
+  const id = t.S().plans.gut.exercises[0].id;
+  assert.deepEqual(t.plain(t.S().plans), { gut: { name: 'Plan', exercises: [{ id, name: 'Rudern', type: 'weight', group: 'Rücken' }] } });
   assert.equal(t.$('hist').children.length, 1);
 });
 

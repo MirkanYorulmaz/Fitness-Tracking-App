@@ -128,7 +128,7 @@ input[type=number]{-moz-appearance:textfield}
       <div class="flex gap-1.5"><button onclick="allReps(10)" class="b px-3 py-1 text-xs">10</button><button onclick="allReps(12)" class="b px-3 py-1 text-xs text-emerald-400">12</button><button onclick="allReps(15)" class="b px-3 py-1 text-xs">15</button></div>
     </div>
     <div id="sets" class="space-y-2"></div>
-    <div id="stepRow" class="flex items-center justify-between gap-2"><p class="text-[11px] text-slate-400">+ / − folgt den Stufen. Für jedes andere Gewicht die Zahl antippen.</p><button onclick="openEdit(S.en)" class="b px-3 py-1.5 text-[11px] shrink-0">Stufen ändern</button></div>
+    <div id="stepRow" class="flex items-center justify-between gap-2"><p class="text-[11px] text-slate-400">+ / − folgt den Stufen. Für jedes andere Gewicht die Zahl antippen.</p><button onclick="openEdit(S.en)" class="b px-3 py-1.5 text-[11px] shrink-0">Übung bearbeiten</button></div>
     <button onclick="addSet()" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Satz hinzufügen</button>
     <div class="grid grid-cols-2 gap-2"><button onclick="allDone()" class="py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">✓ Alle abhaken</button><button onclick="allNone()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">✕ Alle abwählen</button></div>
     <div><label class="block text-xs font-semibold text-slate-400 mb-1">Notiz (optional)</label>
@@ -169,8 +169,9 @@ input[type=number]{-moz-appearance:textfield}
 <div id="addm" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
   <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-3">
     <h3 id="addTitle" class="text-base font-extrabold"></h3>
-    <input id="addName" type="text" placeholder="Name der Übung" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700">
+    <div><label for="addName" class="block text-xs font-semibold text-slate-400 mb-1">Name</label><input id="addName" type="text" placeholder="Name der Übung" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
     <select id="addType" onchange="addTypeChg()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="weight">Kraft (Gewicht &amp; Wdh.)</option><option value="time">Zeit (Sekunden)</option></select>
+    <div><label for="addGroup" class="block text-xs font-semibold text-slate-400 mb-1">Muskelgruppe</label><select id="addGroup" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></select></div>
     <div id="addStepRow" class="space-y-3">
       <div><label for="addMode" class="block text-xs font-semibold text-slate-400 mb-1">Gewichtsstufen bei + / −</label><select id="addMode" onchange="addModeChg()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="grid">Gleichmäßige Schritte</option><option value="list">Eigene Liste</option></select></div>
       <div id="addGrid" class="flex gap-2">
@@ -191,6 +192,7 @@ input[type=number]{-moz-appearance:textfield}
       <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pläne · Haken = oben anzeigen</p><div id="planl" class="space-y-2"></div>
         <button onclick="addPlan()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Neuen Plan anlegen</button></div>
       <div><p id="msub" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2"></p><div id="manl" class="space-y-2"></div></div>
+      <div id="restl"></div>
     </div>
     <button onclick="closeManage()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Fertig</button>
   </div>
@@ -212,7 +214,7 @@ input[type=number]{-moz-appearance:textfield}
 
 <script>
 const $=id=>document.getElementById(id);
-const K={L:'fittrack_logs_v1',P:'fittrack_plans_v1',W:'fittrack_warmups_v1',A:'fittrack_active_plan_v1',T:'fittrack_timer_preset_v1'};
+const K={L:'fittrack_logs_v1',P:'fittrack_plans_v1',W:'fittrack_warmups_v1',A:'fittrack_active_plan_v1',T:'fittrack_timer_preset_v1',X:'fittrack_exercises_v1'};
 const X=(n,t)=>({name:n,type:t||'weight'});
 const DEF={
   planA:{name:'Plan A (Standard)',exercises:[X('Beinpresse'),X('Brustpresse'),X('Latzug'),X('Rudern'),X('Hyperextensions'),X('Schulter seitlich heben'),X('Facepulls'),X('Planks','time')]},
@@ -234,19 +236,64 @@ const sd=d=>d.split('-').reverse().slice(0,2).join('.')+'.';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lc=s=>String(s||'').toLowerCase();
 
-let S={logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
+let S={ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
 
 function rd(k,fb){try{const v=localStorage.getItem(k);return v===null?fb:JSON.parse(v)}catch(e){return fb}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const saveL=()=>wr(K.L,S.logs),saveP=()=>wr(K.P,S.plans),saveW=()=>wr(K.W,S.warm);
+const saveL=()=>wr(K.L,S.logs),saveP=()=>{wr(K.P,S.plans);saveX()},saveW=()=>wr(K.W,S.warm);
 
 // Nur eigene Schlüssel zählen, sonst gälte z. B. "constructor" als Plan
 const hasPlan=k=>Object.prototype.hasOwnProperty.call(S.plans,k);
+// ---------- Übungen: feste ID je Übung ----------
+// S.ex enthält jede Übung genau einmal. Pläne verweisen auf dieselben Objekte, Einträge über exId.
+// Der Name steht zusätzlich in den Einträgen, damit Backups lesbar bleiben.
+const GRP=['Brust','Rücken','Schultern','Arme','Beine','Core','Cardio'];
+const DEFGRP={beinpresse:'Beine',brustpresse:'Brust',latzug:'Rücken',rudern:'Rücken','kurzhantel rudern':'Rücken',hyperextensions:'Rücken','reverse butterfly':'Schultern','schulter seitlich heben':'Schultern',facepulls:'Schultern',planks:'Core'};
+const exKey=n=>lc(n).trim();
+const exBy=n=>S.ex.find(e=>exKey(e.name)===exKey(n));
+// Liefert die Übung zu ID oder Name und legt sie bei Bedarf an
+function linkEx(o){
+  const old=S.ex.find(e=>e.id===o.id)||exBy(o.name);if(old)return old;
+  const k=exKey(o.name),e={id:typeof o.id==='string'&&/^[\w-]+$/.test(o.id)?o.id:'ex_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:o.name.trim(),type:o.type==='time'?'time':'weight',
+    group:GRP.includes(o.group)?o.group:o.group===''||!Object.prototype.hasOwnProperty.call(DEFGRP,k)?'':DEFGRP[k]};
+  const {step,min,max,steps}=validSteps(o);
+  Object.entries({step,min,max,steps}).forEach(([f,v])=>{if(v)e[f]=v});
+  S.ex.push(e);return e;
+}
+const named=o=>o&&typeof o.name==='string'&&o.name.trim();
+function linkLogs(){S.logs.forEach(l=>{const o={id:l.exId,name:l.exercise,type:l.type};if(named(o)){const e=linkEx(o);l.exId=e.id;l.exercise=e.name}})}
+// Baut S.ex neu auf und ordnet Pläne und Einträge zu, auch aus älteren Versionen ohne IDs
+function linkAll(list){
+  S.ex=[];if(Array.isArray(list))list.filter(named).forEach(linkEx);
+  Object.values(S.plans).forEach(p=>{p.exercises=[...new Set(p.exercises.filter(named).map(linkEx))]});
+  linkLogs();
+}
+// Übungen ohne Plan und ohne Eintrag werden nicht aufgehoben
+function saveX(){
+  const used=new Set([...allEx().map(e=>e.id),...S.logs.map(l=>l.exId)]);
+  S.ex=S.ex.filter(e=>used.has(e.id));wr(K.X,S.ex);
+}
+function renameEx(e,n){
+  const old=e.name;e.name=n;
+  S.logs.forEach(l=>{if(l.exId===e.id)l.exercise=n});
+  cardsInit();S.cards.forEach(c=>{if(c.ex===old)c.ex=n});
+  if(S.en===old){S.en=n;$('mtitle').textContent=n}
+  saveL();saveCards();
+}
+// Auswahlliste, nach Muskelgruppen gegliedert
+function exOpts(cur){
+  const by={};exNames().forEach(n=>{const g=(exBy(n)||{}).group||'';(by[g]=by[g]||[]).push(n)});
+  const opt=n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`;
+  return [...GRP,''].filter(g=>by[g]).map(g=>`<optgroup label="${g||'Ohne Muskelgruppe'}">${by[g].map(opt).join('')}</optgroup>`).join('');
+}
+
 function load(){
   const l=rd(K.L,null);S.logs=Array.isArray(l)?l:seed();if(!Array.isArray(l))saveL();
   const p=rd(K.P,null),own={};
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
   if(Object.keys(own).length)S.plans=own;else saveP();
+  const x=rd(K.X,null),old=!Array.isArray(x)||S.logs.some(l=>!l.exId);
+  linkAll(x);if(old){saveL();saveP()}
   S.warm=rd(K.W,{})||{};
   const a=rd(K.A,'planA');S.ap=hasPlan(a)?a:firstVis();
   tSec=+rd(K.T,90)||90;tLeft=tSec;
@@ -310,8 +357,8 @@ function tab(t){
   const y=S.scr[t]||0;scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));
 }
 function fillSelects(){
-  const names=[...new Set([...S.logs.map(l=>l.exercise),...Object.values(S.plans).flatMap(p=>p.exercises.map(e=>e.name))])].sort((a,b)=>a.localeCompare(b));
-  const hf=$('hf'),hv=hf.value||'ALL';hf.innerHTML='<option value="ALL">Alle Übungen</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');hf.value=hv;
+  const hf=$('hf'),hv=exNames().includes(hf.value)?hf.value:'ALL';
+  hf.innerHTML='<option value="ALL">Alle Übungen</option>'+exOpts();hf.value=hv;
 }
 
 // ---------- Training ----------
@@ -398,7 +445,7 @@ function render(){
     return `<div onclick="openLog(${i})" class="card rounded-2xl p-3.5 cursor-pointer active:scale-[0.99] ${part?'border-amber-500/25':t?'border-emerald-500/40 bg-emerald-950/20':''}">
       <div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0">
         <div ${t?`onclick="event.stopPropagation();resetDone(${i})" title="Zurücksetzen"`:''} class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${part?'bg-amber-500/15 text-amber-300':t?'bg-emerald-500 text-slate-950':'bg-slate-800 border border-slate-700 text-slate-400'}">${t&&!part?'✓':i+1}</div>
-        <div class="min-w-0"><div class="flex items-center gap-2"><h3 class="text-sm font-bold truncate">${esc(e.name)}</h3>${e.type==='time'?'<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">Zeit</span>':''}</div>${sub}${note}</div>
+        <div class="min-w-0">${e.group?`<p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${e.group}</p>`:''}<div class="flex items-center gap-2"><h3 class="text-sm font-bold truncate">${esc(e.name)}</h3>${e.type==='time'?'<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">Zeit</span>':''}</div>${sub}${note}</div>
       </div><div class="p-2 rounded-xl bg-slate-800/60 text-slate-400 shrink-0 text-sm">${t?'✎':'＋'}</div></div></div>`;
   }).join('');
   if(!pl.exercises.length)$('list').innerHTML='<p class="text-center text-xs text-slate-500 py-8">Dieser Plan ist noch leer – über ⚙️ Übungen hinzufügen.</p>';
@@ -484,7 +531,7 @@ function persist(){
   const sets=JSON.parse(JSON.stringify(S.sets)),note=$('note').value.trim();
   let idx=S.eid?S.logs.findIndex(l=>l.id===S.eid):S.logs.findIndex(l=>l.date===S.date&&lc(l.exercise)===lc(S.en));
   if(idx>=0){S.logs[idx]={...S.logs[idx],date:S.date,exercise:S.en,type:S.et,sets,note};S.eid=S.logs[idx].id}
-  else{const id='log_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);S.logs.push({id,date:S.date,exercise:S.en,type:S.et,sets,note});S.eid=id}
+  else{const id='log_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);S.logs.push({id,date:S.date,exId:(exBy(S.en)||{}).id,exercise:S.en,type:S.et,sets,note});S.eid=id}
   saveL();
 }
 function dropCurrent(){S.logs=S.logs.filter(l=>l.id!==S.eid);S.eid=null;saveL()}
@@ -518,13 +565,14 @@ const savePlans=saveP;
 
 // ---------- Pläne, Übungen hinzufügen / verwalten ----------
 function openAdd(key){S.addTo=key||S.ap;fillAdd(null)}
-function openEdit(name){const e=allEx().find(x=>lc(x.name)===lc(name));if(e)fillAdd(e)}
+function openEdit(name){const e=exBy(name);if(e)fillAdd(e)}
 // Fenster für eine neue (e=null) oder vorhandene Übung
 function fillAdd(e){
   S.edit=e;const c=e||{};
-  $('addTitle').textContent=e?e.name:'Neue Übung';$('addOk').textContent=e?'Speichern':'Hinzufügen';
+  $('addTitle').textContent=e?'Übung bearbeiten':'Neue Übung';$('addOk').textContent=e?'Speichern':'Hinzufügen';
   $('addName').value=c.name||'';$('addType').value=c.type||'weight';
-  ['addName','addType'].forEach(k=>$(k).classList.toggle('hidden',!!e));
+  $('addType').classList.toggle('hidden',!!e);
+  $('addGroup').innerHTML='<option value="">'+(e?'Ohne Muskelgruppe':'Automatisch oder ohne')+'</option>'+GRP.map(g=>`<option>${g}</option>`).join('');$('addGroup').value=c.group||'';
   const st=e?stepCfg(e):{};
   $('addMode').value=st.steps?'list':'grid';
   $('addStep').value=st.step||'';$('addMin').value=st.min||'';$('addMax').value=st.max||'';$('addList').value=(st.steps||[]).map(de).join(' ');
@@ -551,7 +599,7 @@ function readSteps(){
 }
 function stepPrev(){
   const c=readSteps();if(typeof c==='string'){$('addPrev').textContent=c;return}
-  const cfg=stepCfg({name:S.edit?S.edit.name:$('addName').value,...c}),v=cfg.steps?cfg.steps.slice(0,6):[cfg.min||cfg.step];
+  const cfg=stepCfg({name:$('addName').value,...c}),v=cfg.steps?cfg.steps.slice(0,6):[cfg.min||cfg.step];
   while(!cfg.steps&&v.length<6){const n=nextStep(cfg,v[v.length-1],1);if(n===v[v.length-1])break;v.push(n)}
   const more=nextStep(cfg,v[v.length-1],1)>v[v.length-1];
   $('addPrev').textContent='Stufen: '+v.map(de).join(' · ')+(more?' …':'')+' kg. Andere Gewichte kannst du immer frei eintippen.';
@@ -559,30 +607,36 @@ function stepPrev(){
 const setSteps=(e,c)=>{['step','min','max','steps'].forEach(k=>delete e[k]);Object.assign(e,c)};
 function addEx(){
   const c=$('addType').value==='weight'?readSteps():{};
-  if(S.edit){
-    if(typeof c==='string')return toast(c,true);
-    const n=S.edit.name;allEx().filter(e=>lc(e.name)===lc(n)).forEach(e=>setSteps(e,c));
-    saveP();$('addm').classList.add('hidden');if(!$('manm').classList.contains('hidden'))renderManage();
-    return toast('Stufen für "'+n+'" gespeichert ✓');
-  }
-  const pl=S.plans[S.addTo||S.ap],n=$('addName').value.trim(),t=$('addType').value;
-  if(!pl)return;
+  const n=$('addName').value.trim(),t=$('addType').value,g=$('addGroup').value,e=S.edit;
+  const pl=S.plans[S.addTo||S.ap];if(!e&&!pl)return;
+  saveX();const same=exBy(n); // erst aufräumen, damit entfernte Übungen keinen Namen belegen
   if(!n)return toast('Bitte einen Namen eingeben.',true);
-  if(pl.exercises.some(e=>lc(e.name)===lc(n)))return toast('Diese Übung gibt es schon im Plan.',true);
+  if(!e&&pl.exercises.includes(same))return toast('Diese Übung gibt es schon im Plan.',true);
+  if(e&&same&&same!==e)return toast('Eine Übung mit diesem Namen gibt es schon.',true);
+  if(!e&&same&&same.type!==t)return toast('"'+same.name+'" gibt es schon als '+(same.type==='time'?'Zeit':'Kraft')+'-Übung. Bitte einen anderen Namen wählen.',true);
   if(typeof c==='string')return toast(c,true);
-  // Gibt es die Übung schon in einem anderen Plan, gelten deren Stufen, außer es wurden neue eingegeben
-  const same=allEx().filter(e=>lc(e.name)===lc(n)),ex=X(n,t);
-  if(t==='weight'){
-    if(c.step||c.steps)same.forEach(e=>setSteps(e,c));
-    const {step,min,max,steps}=same[0]||c;setSteps(ex,JSON.parse(JSON.stringify({step,min,max,steps})));
+  if(e){
+    if(n!==e.name)renameEx(e,n);
+    e.group=g;if(e.type==='weight')setSteps(e,c);
+  }else{
+    // Eine schon bekannte Übung behält Verlauf, Muskelgruppe und Stufen, außer es wurde etwas Neues gewählt
+    const x=linkEx({name:n,type:t});
+    if(g)x.group=g;if(c.step||c.steps)setSteps(x,c);
+    pl.exercises.push(x);
   }
-  pl.exercises.push(ex);saveP();$('addm').classList.add('hidden');render();
+  saveP();$('addm').classList.add('hidden');render();
   if(!$('manm').classList.contains('hidden'))renderManage();
-  toast('"'+n+'" hinzugefügt.');
+  toast('"'+n+'" '+(e?'gespeichert ✓':'hinzugefügt.'));
+}
+// Reihenfolge im Plan nach Muskelgruppe, innerhalb einer Gruppe bleibt sie gleich
+function sortPlan(){
+  const o=e=>e.group?GRP.indexOf(e.group):GRP.length;
+  S.plans[S.me].exercises.sort((a,b)=>o(a)-o(b));saveP();renderManage();toast('Nach Muskelgruppen sortiert ✓');
 }
 function openManage(){S.me=S.ap;$('manm').classList.remove('hidden');renderManage()}
 function closeManage(){$('manm').classList.add('hidden');renderPlanBar();render()}
 const firstVis=()=>Object.keys(S.plans).find(k=>S.plans[k].visible!==false)||Object.keys(S.plans)[0];
+const exInfo=e=>[e.group,e.type==='time'?'Zeit':stepText(stepCfg(e))].filter(Boolean).join(' · ');
 function renderManage(){
   if(!S.plans[S.me])S.me=S.ap;
   $('planl').innerHTML=Object.keys(S.plans).map(k=>{const p=S.plans[k];return `<div class="flex items-center gap-2 bg-slate-950 border ${k===S.me?'border-emerald-500/50':'border-slate-800'} rounded-xl p-2.5">
@@ -592,11 +646,16 @@ function renderManage(){
     <button onclick="delPlan('${k}')" class="b w-8 h-8 text-xs text-rose-400">✕</button></div>`}).join('');
   const pl=S.plans[S.me];
   $('msub').textContent='Übungen von „'+pl.name+'“';
-  $('manl').innerHTML=pl.exercises.map((e,i)=>`<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p>${e.type==='weight'?`<p class="text-[11px] text-slate-400 line-clamp-2">${esc(stepText(stepCfg(e)))}</p>`:''}</div>
-    ${e.type==='weight'?`<button onclick="openEdit(S.plans[S.me].exercises[${i}].name)" class="b w-8 h-8 text-xs" title="Stufen einstellen" aria-label="Stufen einstellen">✎</button>`:''}
+  $('manl').innerHTML=pl.exercises.map((e,i)=>`<div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[11px] text-slate-400 line-clamp-2">${esc(exInfo(e))}</p></div>
+    <button onclick="openEdit(S.plans[S.me].exercises[${i}].name)" class="b w-8 h-8 text-xs" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
     <button onclick="mv(${i},-1)" class="b w-8 h-8 text-xs">▲</button><button onclick="mv(${i},1)" class="b w-8 h-8 text-xs">▼</button><button onclick="rm(${i})" class="b w-8 h-8 text-xs text-rose-400">✕</button></div>`).join('')
-    +`<button onclick="openAdd(S.me)" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Übung hinzufügen</button>`;
+    +`<button onclick="openAdd(S.me)" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Übung hinzufügen</button>`
+    +(pl.exercises.length>1?`<button onclick="sortPlan()" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">Nach Muskelgruppen sortieren</button>`:'');
+  const inPlan=new Set(allEx()),rest=S.ex.filter(e=>!inPlan.has(e)&&S.logs.some(l=>l.exId===e.id));
+  $('restl').innerHTML=!rest.length?'':'<p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Nur im Verlauf</p>'+rest.map(e=>`<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5 mb-2">
+    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[11px] text-slate-400 line-clamp-2">${esc(exInfo(e))}</p></div>
+    <button onclick="openEdit(S.ex.find(e=>e.id==='${e.id}').name)" class="b w-8 h-8 text-xs" title="Bearbeiten" aria-label="Bearbeiten">✎</button></div>`).join('');
 }
 function planVis(k,on){
   const vis=Object.keys(S.plans).filter(x=>x!==k&&S.plans[x].visible!==false).length;
@@ -633,6 +692,8 @@ const DEFC={mets:['maxW','rm','vol','maxS','totS'],kpi:true},DEFF={avg:10,weeks:
 const ccfg=c=>({...DEFC,...((S.def||{}).chart||{}),...c}),fcfg=c=>({...DEFF,...((S.def||{}).freq||{}),...c});
 const isTime=ex=>(S.logs.find(l=>l.exercise===ex)||{}).type==='time';
 function metsFor(ex,c){const base=isTime(ex)?TM:WM,en=ccfg(c||{}).mets,on=base.filter(k=>en.includes(k));return (on.length?on:[base[0]]).map(k=>[k,MET[k][0]])}
+// Schreibweise der Übungen übernehmen
+const linkCards=c=>{c.forEach(x=>{const e=x&&x.ex&&exBy(x.ex);if(e)x.ex=e.name});return c};
 function cardsInit(){
   if(!S.def)S.def=rd(KD,{})||{};
   if(S.cards)return;
@@ -641,7 +702,7 @@ function cardsInit(){
     const first=(S.logs.find(l=>lc(l.exercise)==='beinpresse')||S.logs[0]||{}).exercise||'Beinpresse';
     c=[{id:'c1',kind:'chart',ex:first,tf:'all',met:'maxW'},{id:'freq',kind:'freq'}];
   }
-  S.cards=c;
+  S.cards=linkCards(c);
 }
 function cardSet(id,k,v){const c=S.cards.find(x=>x.id===id);if(!c)return;c[k]=v;saveCards();analytics()}
 function delCard(id){S.cards=S.cards.filter(c=>c.id!==id);saveCards();analytics()}
@@ -657,13 +718,12 @@ function addFreq(){
 function analytics(){
   cardsInit();const y0=scrollY;
   Object.keys(CH).forEach(k=>{CH[k].destroy();delete CH[k]});
-  const names=exNames();
   S.cards.forEach(c=>{if(c.kind==='chart'){const m=metsFor(c.ex,c);if(!m.some(x=>x[0]===c.met))c.met=m[0][0]}});
   $('cards').innerHTML=S.cards.map(c=>{
     if(c.kind==='freq')return `<div class="card rounded-2xl p-4"><div class="flex items-start justify-between gap-2 mb-3"><div><h3 class="text-sm font-bold">Trainingsfrequenz</h3><p id="fsub" class="text-xs text-slate-400"></p></div><button onclick="openSet('${c.id}')" class="text-slate-400 px-2 py-1 text-sm" title="Einstellungen">⚙️</button></div><div id="fkpi" class="grid grid-cols-3 gap-2 mb-3"></div><div id="fgrid"></div></div>`;
     const mets=metsFor(c.ex,c);
     return `<div class="card rounded-2xl p-4 space-y-3">
-      <div class="flex items-center gap-2"><select onchange="cardSet('${c.id}','ex',this.value)" class="flex-1 min-w-0 bg-slate-950 text-white text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-700">${names.map(n=>`<option${n===c.ex?' selected':''}>${esc(n)}</option>`).join('')}</select><button onclick="openSet('${c.id}')" class="text-slate-400 px-1.5 py-2 text-sm" title="Einstellungen">⚙️</button><button onclick="delCard('${c.id}')" class="text-slate-500 px-2 py-2 text-sm" title="Diagramm entfernen">✕</button></div>
+      <div class="flex items-center gap-2"><select onchange="cardSet('${c.id}','ex',this.value)" class="flex-1 min-w-0 bg-slate-950 text-white text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-700">${exOpts(c.ex)}</select><button onclick="openSet('${c.id}')" class="text-slate-400 px-1.5 py-2 text-sm" title="Einstellungen">⚙️</button><button onclick="delCard('${c.id}')" class="text-slate-500 px-2 py-2 text-sm" title="Diagramm entfernen">✕</button></div>
       <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">${TF.map(t=>`<button onclick="cardSet('${c.id}','tf','${t[0]}')" class="py-1.5 rounded-lg text-xs font-semibold ${c.tf===t[0]?'bg-slate-800 text-white shadow':'text-slate-400'}">${t[1]}</button>`).join('')}</div>
       <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fit,minmax(5.2rem,1fr))">${mets.map(m=>`<button onclick="cardSet('${c.id}','met','${m[0]}')" class="py-2 rounded-lg text-[11px] font-bold border ${c.met===m[0]?'bg-emerald-500/15 text-emerald-400 border-emerald-500/40':'text-slate-400 border-slate-800'}">${m[1]}</button>`).join('')}</div>
       <div id="kp_${c.id}" class="grid grid-cols-3 gap-2"></div>
@@ -850,7 +910,7 @@ function history_(){
     :'<p class="text-center text-xs text-slate-500 py-8">Noch keine Einträge.</p>';
 }
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
-function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt. Deine Pläne bleiben erhalten.',()=>{S.logs=seed();saveL();fillSelects();history_();toast('Beispieldaten geladen!')})}
+function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt. Deine Pläne bleiben erhalten.',()=>{S.logs=seed();linkLogs();saveL();saveX();fillSelects();history_();toast('Beispieldaten geladen!')})}
 function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
 // Capacitor-Plugin in der Android-App, im Browser null
 const plug=n=>{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins[n]||null};
@@ -881,7 +941,7 @@ async function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   return true;
 }
-async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
+async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
 async function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
@@ -924,7 +984,7 @@ function restoreSettings(o){
   const mets=c=>c.mets===undefined||Array.isArray(c.mets),num=v=>v===undefined||(v>=1&&v<=104);
   if(Array.isArray(o.cards)){
     const cards=o.cards.filter(c=>c&&typeof c.id==='string'&&/^[\w-]+$/.test(c.id)&&(c.kind==='freq'?num(c.avg)&&num(c.weeks):c.kind==='chart'&&typeof c.ex==='string'&&TF.some(t=>t[0]===c.tf)&&mets(c)));
-    if(cards.length){S.cards=cards;saveCards()}
+    if(cards.length){S.cards=linkCards(cards);saveCards()}
   }
   const d=o.defaults;
   if(d&&typeof d==='object'&&mets(d.chart||{})&&num((d.freq||{}).avg)&&num((d.freq||{}).weeks)){S.def=d;wr(KD,d)}
@@ -935,6 +995,7 @@ function importJSON(ev){
     const p=JSON.parse(e.target.result);if(!p||!Array.isArray(p.logs))throw 0;
     const logs=validLogs(p.logs),pl=validPlans(p.plans);
     S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
+    linkAll(p.exercises);
     if(!hasPlan(S.ap)){S.ap=firstVis();wr(K.A,S.ap)}
     restoreSettings(p.settings);
     saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
