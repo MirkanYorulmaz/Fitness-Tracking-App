@@ -754,15 +754,29 @@ function history_(){
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
 function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt. Deine Pläne bleiben erhalten.',()=>{S.logs=seed();saveL();fillSelects();history_();toast('Beispieldaten geladen!')})}
 function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
-function dl(name,text,type){
+// Capacitor-Plugin in der Android-App, im Browser null
+const plug=n=>{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins[n]||null};
+// Liefert true, wenn die Datei gespeichert oder geteilt wurde
+async function dl(name,text,type){
+  const fs=plug('Filesystem'),share=plug('Share');
+  if(fs&&share){
+    try{
+      const {uri}=await fs.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});
+      await share.share({title:name,files:[uri],dialogTitle:'Datei sichern oder teilen'});
+      return true;
+    }catch(e){
+      toast(/cancel/i.test(e&&e.message)?'Export abgebrochen.':'Export fehlgeschlagen.',true);return false;
+    }
+  }
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  return true;
 }
-function exportJSON(){dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');toast('Backup als JSON erstellt! 💾')}
-function exportTXT(){
+async function exportJSON(){if(await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),logs:S.logs,plans:S.plans,warmups:S.warm,settings:{activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json'))toast('Backup als JSON erstellt! 💾')}
+async function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
   Object.keys(by).forEach(d=>{L.push('=== '+dde(d)+(S.warm[d]?' [Aufwärmen Schultern ✓]':'')+' ===');by[d].forEach(l=>L.push('- '+l.exercise+': '+sum(l)+(l.note?' | Notiz: '+l.note:'')));L.push('')});
-  dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8');toast('TXT-Datei erstellt! 📄');
+  if(await dl('workout-verlauf-'+iso()+'.txt',L.join('\n'),'text/plain;charset=utf-8'))toast('TXT-Datei erstellt! 📄');
 }
 function validPlans(p){
   const ok={};

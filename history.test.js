@@ -51,9 +51,9 @@ test('Verlauf: Eintrag löschen mit Rückfrage', () => {
   assert.ok(t.toasts().some(m => /Eintrag gelöscht/.test(m)));
 });
 
-test('JSON-Export enthält Einträge, Pläne und Aufwärmen', () => {
+test('JSON-Export enthält Einträge, Pläne und Aufwärmen', async () => {
   const t = boot({ storage: { [K.L]: logs(), [K.W]: { '2026-12-14': true } } });
-  t.w.exportJSON();
+  await t.w.exportJSON();
   const blob = t.w.__blobs.at(-1);
   assert.equal(blob.type, 'application/json');
   const p = JSON.parse(blob.parts[0]);
@@ -66,9 +66,9 @@ test('JSON-Export enthält Einträge, Pläne und Aufwärmen', () => {
   t.T.runTimeouts();
 });
 
-test('TXT-Export: lesbarer Verlauf', () => {
+test('TXT-Export: lesbarer Verlauf', async () => {
   const t = boot({ storage: { [K.L]: logs(), [K.W]: { '2026-12-14': true } } });
-  t.w.exportTXT();
+  await t.w.exportTXT();
   const txt = t.w.__blobs.at(-1).parts[0];
   assert.match(txt, /FitTrack Pro – Trainingsverlauf/);
   assert.match(txt, /Export: 14\.12\.2026/);
@@ -78,6 +78,27 @@ test('TXT-Export: lesbarer Verlauf', () => {
   assert.match(txt, /- Planks: 50s · 45s/);
   assert.ok(txt.indexOf('14.12.2026') < txt.indexOf('10.12.2026'));
   assert.equal(t.w.__clicks.at(-1).download, 'workout-verlauf-2026-12-14.txt');
+});
+
+test('Export in der Android-App: Datei schreiben und teilen, Erfolg nur bei Erfolg melden', async () => {
+  const t = boot(), calls = [];
+  let fail = null;
+  t.w.Capacitor = { isNativePlatform: () => true, Plugins: {
+    Filesystem: { writeFile: async o => { calls.push(o); return { uri: 'file:///cache/' + o.path }; } },
+    Share: { share: async o => { if (fail) throw new Error(fail); calls.push(o); } }
+  } };
+  await t.w.exportJSON();
+  assert.equal(calls[0].path, 'workout-backup-2026-12-14.json');
+  assert.equal(calls[0].directory, 'CACHE');
+  assert.equal(JSON.parse(calls[0].data).app, 'FitTrack Pro');
+  assert.deepEqual(t.plain(calls[1].files), ['file:///cache/workout-backup-2026-12-14.json']);
+  assert.equal(t.w.__clicks.length, 0);
+  assert.ok(t.toasts().some(m => /Backup als JSON erstellt/.test(m)));
+  fail = 'Share canceled'; await t.w.exportTXT();
+  fail = 'kaputt'; await t.w.exportTXT();
+  assert.ok(t.toasts().some(m => /Export abgebrochen/.test(m)));
+  assert.ok(t.toasts().some(m => /Export fehlgeschlagen/.test(m)));
+  assert.ok(!t.toasts().some(m => /TXT-Datei erstellt/.test(m)));
 });
 
 test('JSON-Import: gültige Datei ersetzt die Daten', async () => {
