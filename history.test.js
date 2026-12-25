@@ -123,6 +123,30 @@ test('JSON-Import: ungültige Dateien und fehlende Auswahl', async () => {
   assert.equal(t.w.importJSON({ target: { files: [] } }), undefined);
 });
 
+test('JSON-Import: Datei mit ungültigen Einträgen ändert nichts', async () => {
+  const good = { date: '2026-12-10', exercise: 'Rudern', sets: [] };
+  for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, exercise: ' ' }]) {
+    const t = boot(), before = t.plain(t.S().logs);
+    t.w.importJSON(file(t, JSON.stringify({ logs: [good, bad] })));
+    await wait(30);
+    assert.deepEqual(t.plain(t.S().logs), before);
+    assert.ok(t.toasts().some(m => /Ungültige JSON-Datei/.test(m)));
+  }
+});
+
+test('JSON-Import: fehlende Sätze und unsichere IDs werden bereinigt', async () => {
+  const t = hist(boot());
+  t.w.importJSON(file(t, JSON.stringify({
+    logs: [{ id: "x');alert(1)//", date: '2026-12-10', exercise: 'Rudern' }],
+    plans: { "k')": { name: 'böse', exercises: [] }, gut: { exercises: [null, { name: 'Rudern', type: 'weight' }] } }
+  })));
+  await wait(60);
+  assert.match(t.S().logs[0].id, /^log_\d+_0$/);
+  assert.deepEqual(t.plain(t.S().logs[0].sets), []);
+  assert.deepEqual(t.plain(t.S().plans), { gut: { name: 'Plan', exercises: [{ name: 'Rudern', type: 'weight' }] } });
+  assert.equal(t.$('hist').children.length, 1);
+});
+
 test('Beispieldaten wiederherstellen und alles löschen (mit Rückfrage)', () => {
   const t = hist(boot({ storage: { [K.L]: logs() } }));
   t.w.resetSeed(); t.confirmYes();
