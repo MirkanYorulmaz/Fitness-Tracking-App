@@ -102,6 +102,7 @@ function boot(o = {}) {
     S: () => w.__t.S,
     store: k => { const v = w.localStorage.getItem(k); return v === null ? null : JSON.parse(v); },
     toasts: () => [...$('toasts').children].map(e => e.textContent),
+    advance: s => NOW.setTime(NOW.getTime() + s * 1000),
     confirmYes: () => $('cy').click(),
     sets: () => [...$('sets').children],
     // eine Zeile mit festen Rechtecken ausstatten, damit Drag-Berechnungen in jsdom sinnvoll sind

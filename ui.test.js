@@ -39,13 +39,13 @@ test('Pause-Timer: Voreinstellung, Start, Pause, Ende mit Hinweis', () => {
   t.w.toggleTimer();
   assert.equal(t.T.intervals().length, 1);
   const [iv] = t.T.intervals()[0];
-  t.T.fire(iv); t.T.fire(iv);
+  t.advance(1); t.T.fire(iv); t.advance(1); t.T.fire(iv);
   assert.equal(t.$('ttext').textContent, '00:58');
   t.w.toggleTimer();                                     // Pause
   assert.equal(t.T.intervals().length, 0);
   t.w.toggleTimer();                                     // weiter bei 58
   assert.equal(t.app.tLeft, 58);
-  t.app.tLeft = 1;
+  t.advance(58);
   const [iv2] = t.T.intervals()[0];
   t.T.fire(iv2);
   assert.equal(t.$('ttext').textContent, '00:00');
@@ -61,9 +61,47 @@ test('Pause-Timer: Voreinstellung, Start, Pause, Ende mit Hinweis', () => {
   assert.equal(t.$('ttext').textContent, '01:00');
 });
 
+test('Pause-Timer verliert keine Zeit, wenn die App pausiert war', () => {
+  const t = boot();
+  t.w.startT(90);
+  t.advance(70);                                         // keine Ticks im Hintergrund
+  t.ev(t.d, 'visibilitychange');
+  assert.equal(t.$('ttext').textContent, '00:20');
+  t.advance(60);
+  t.ev(t.d, 'visibilitychange');
+  assert.equal(t.$('ttext').textContent, '00:00');
+  assert.equal(t.$('banner').classList.contains('hidden'), false);
+  assert.equal(t.T.intervals().length, 0);
+});
+
+test('Pausenende wird in der Android-App als Benachrichtigung geplant', async () => {
+  const t = boot(), log = [], flush = () => new Promise(r => setTimeout(r, 5));
+  let display = 'prompt', exact = 'denied';
+  t.w.Capacitor = { isNativePlatform: () => true, Plugins: { LocalNotifications: {
+    checkPermissions: async () => ({ display }),
+    requestPermissions: async () => { log.push('frage'); display = 'granted'; return { display }; },
+    checkExactNotificationSetting: async () => ({ exact_alarm: exact }),
+    schedule: async o => { log.push(o.notifications[0]); },
+    cancel: async () => { log.push('aus'); }
+  } } };
+  t.w.startT(90); await flush();
+  assert.equal(log[0], 'frage');
+  assert.equal(log[1].schedule.at.getTime(), new Date('2026-12-14T10:01:30').getTime());
+  assert.equal(log[1].isExactNotification, true);         // einmalige Nachfrage durch Android
+  t.w.toggleTimer(); await flush();
+  assert.equal(log.at(-1), 'aus');
+  t.w.startT(60); await flush();
+  assert.equal(log.at(-1).isExactNotification, false);    // abgelehnt: nicht erneut fragen
+  t.w.startT(60); t.w.resetTimer(); await flush();
+  assert.equal(log.at(-1), 'aus');                        // sofort abgebrochen: nichts geplant
+  display = 'denied'; const n = log.length;
+  t.w.startT(60); await flush();
+  assert.equal(log.length, n);
+});
+
 test('Timer-Ende ohne Vibration auf dem Gerät', () => {
   const t = boot({ vibrate: false });
-  t.app.tLeft = 1; t.w.startT();
+  t.app.tLeft = 1; t.w.startT(); t.advance(1);
   t.T.fire(t.T.intervals()[0][0]);
   assert.equal(t.$('banner').classList.contains('hidden'), false);
   t.w.startT(30);
