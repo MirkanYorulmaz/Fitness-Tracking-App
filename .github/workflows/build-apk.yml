@@ -51,7 +51,7 @@ jobs:
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
       - name: Version setzen
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          VERSION=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").$GITHUB_RUN_NUMBER
           sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/; s/versionName \"1.0\"/versionName \"$VERSION\"/" android/app/build.gradle
           grep -q "versionCode $GITHUB_RUN_NUMBER$" android/app/build.gradle
           grep -q "versionName \"$VERSION\"" android/app/build.gradle

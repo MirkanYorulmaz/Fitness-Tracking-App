@@ -44,7 +44,7 @@ The key is only available to a separate signing job that runs no npm or Gradle c
 
 With the signing key in place, the build also produces the `FitTrack-Pro-AAB` artifact, the app bundle for Google Play.
 
-The version code is the workflow run number, the version name comes from `package.json`.
+The version code is the workflow run number. The version name takes its first two parts from `package.json` and the run number as the third, for example `1.1.47`.
 
 ## Backup
 
