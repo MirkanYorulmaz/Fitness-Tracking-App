@@ -754,11 +754,25 @@ const isTime=ex=>(S.logs.find(l=>l.exercise===ex)||{}).type==='time';
 function metsFor(ex,c){const base=isTime(ex)?TM:WM,en=ccfg(c||{}).mets,on=base.filter(k=>en.includes(k));return (on.length?on:[base[0]]).map(k=>[k,MET[k][0]])}
 // Schreibweise der Übungen übernehmen
 const linkCards=c=>{c.forEach(x=>{const e=x&&x.ex&&exBy(x.ex);if(e)x.ex=e.name});return c};
+// Diagramme und Standardwerte aus Backup oder Speicher prüfen
+const okMets=c=>c.mets===undefined||Array.isArray(c.mets),okNum=v=>v===undefined||(v>=1&&v<=104),okTf=v=>TF.some(t=>t[0]===v);
+const freshId=pre=>pre+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+// Doppelte IDs ersetzen, die erste bleibt
+const uniqIds=(a,pre)=>{const seen=new Set();return a.map(x=>{if(seen.has(x.id))x={...x,id:freshId(pre)};seen.add(x.id);return x})};
+function validCards(a){
+  let freq=0; // Trainingsfrequenz gibt es nur einmal
+  return uniqIds(a.filter(c=>c&&typeof c.id==='string'&&/^[\w-]+$/.test(c.id)&&(c.kind==='freq'?okNum(c.avg)&&okNum(c.weeks)&&!freq++:c.kind==='chart'&&typeof c.ex==='string'&&okTf(c.tf)&&okMets(c))),'c');
+}
+function validDef(d){
+  if(!d||typeof d!=='object')return null;
+  const c=d.chart||{},f=d.freq||{};
+  return okMets(c)&&(c.tf===undefined||okTf(c.tf))&&okNum(f.avg)&&okNum(f.weeks)?d:null;
+}
 function cardsInit(){
-  if(!S.def)S.def=rd(KD,{})||{};
+  if(!S.def)S.def=validDef(rd(KD,null))||{};
   if(S.cards)return;
-  let c=rd(KC,null);
-  if(!Array.isArray(c)||!c.length){
+  let c=rd(KC,null);c=Array.isArray(c)?validCards(c):[];
+  if(!c.length){
     const first=(S.logs.find(l=>lc(l.exercise)==='beinpresse')||S.logs[0]||{}).exercise||'Beinpresse';
     c=[{id:'c1',kind:'chart',ex:first,tf:'all',met:'maxW'},{id:'freq',kind:'freq'}];
   }
@@ -1042,13 +1056,11 @@ function restoreSettings(o){
   if(o.profile&&typeof o.profile==='object'){S.prof=validProf(o.profile);wr(K.U,S.prof);showProf()}
   if(typeof o.activePlan==='string'&&hasPlan(o.activePlan)){S.ap=o.activePlan;wr(K.A,S.ap)}
   if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
-  const mets=c=>c.mets===undefined||Array.isArray(c.mets),num=v=>v===undefined||(v>=1&&v<=104);
   if(Array.isArray(o.cards)){
-    const cards=o.cards.filter(c=>c&&typeof c.id==='string'&&/^[\w-]+$/.test(c.id)&&(c.kind==='freq'?num(c.avg)&&num(c.weeks):c.kind==='chart'&&typeof c.ex==='string'&&TF.some(t=>t[0]===c.tf)&&mets(c)));
+    const cards=validCards(o.cards);
     if(cards.length){S.cards=linkCards(cards);saveCards()}
   }
-  const d=o.defaults;
-  if(d&&typeof d==='object'&&mets(d.chart||{})&&num((d.freq||{}).avg)&&num((d.freq||{}).weeks)){S.def=d;wr(KD,d)}
+  const d=validDef(o.defaults);if(d){S.def=d;wr(KD,d)}
 }
 function importJSON(ev){
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();

@@ -287,3 +287,21 @@ test('JSON-Import: fragt vor dem Ersetzen nach und ändert beim Abbrechen nichts
   assert.deepEqual(t.plain(t.S().logs), before);
   assert.deepEqual(t.store(K.L).length, before.length);
 });
+
+test('Backup: doppelte Diagramm-IDs und ungültiger Standardzeitraum werden korrigiert', async () => {
+  const chart = (id, ex, tf = 'all') => ({ id, kind: 'chart', ex, tf, met: 'maxW' });
+  const cards = [chart('c1', 'Rudern'), chart('c1', 'Latzug'), { id: 'freq', kind: 'freq' }, { id: 'f2', kind: 'freq' }], defaults = { chart: { tf: 'nie' } };
+  const check = t => {
+    t.w.tab('analytics');
+    assert.deepEqual(t.plain(t.S().cards.map(c => c.ex || c.kind)), ['Rudern', 'Latzug', 'freq']);
+    assert.equal(new Set(t.S().cards.map(c => c.id)).size, 3);
+    t.w.addCard();
+    assert.equal(t.S().cards.at(-1).tf, 'all');
+    assert.equal(t.errors.length, 0);
+  };
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: logs(), settings: { cards, defaults } })));
+  await wait(60); t.confirmYes();
+  check(t);
+  check(boot({ storage: { fittrack_cards_v1: cards, fittrack_defaults_v1: defaults } })); // schon beschädigt gespeichert
+});
