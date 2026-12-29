@@ -466,3 +466,23 @@ test('Frequenz: „Diesen Monat“ zählt nicht den gleichen Monat im Vorjahr', 
   const t = openTab(boot({ storage: withCards([bp('2025-12-10', [W(29, 10)]), bp('2026-12-10', [W(37, 10)])]) }));
   assert.match(kp(t), /Diesen Monat1Ø/);
 });
+
+test('Gelöschte Diagramme bleiben nach Neustart und Import gelöscht', () => {
+  const t = boot({ storage: { [K.C]: [] } });
+  t.w.tab('analytics');
+  assert.equal(t.S().cards.length, 0);
+  t.w.addCard(); assert.equal(t.S().cards.length, 1);
+  t.x('restoreSettings({cards:[]})');
+  assert.equal(t.S().cards.length, 0);
+});
+
+test('Auswahl zeigt die Übung des Diagramms, auch wenn es sie nicht mehr gibt', () => {
+  const t = boot({ storage: { [K.C]: [{ id: 'c1', kind: 'chart', ex: 'Weg', tf: 'all', met: 'maxW' }] } });
+  t.w.tab('analytics');
+  assert.equal(t.$('cards').querySelector('select').value, 'Weg');
+});
+
+test('Zeitübung ohne Einträge bietet Sekunden an', () => {
+  const t = boot({ storage: { [K.L]: [] } });
+  assert.deepEqual(t.plain(t.call('metsFor', 'Planks')).map(m => m[0]), ['maxS', 'totS']);
+});

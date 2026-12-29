@@ -324,7 +324,8 @@ function renameEx(e,n){
 }
 // Auswahlliste, nach Muskelgruppen gegliedert
 function exOpts(cur){
-  const by={};exNames().forEach(n=>{const g=(exBy(n)||{}).group||'';(by[g]=by[g]||[]).push(n)});
+  const by={},all=exNames();if(cur&&!all.includes(cur))all.push(cur); // Übung eines Diagramms, die es sonst nicht mehr gibt
+  all.forEach(n=>{const g=(exBy(n)||{}).group||'';(by[g]=by[g]||[]).push(n)});
   const opt=n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`;
   return [...GRP,''].filter(g=>by[g]).map(g=>`<optgroup label="${g||'Ohne Muskelgruppe'}">${by[g].map(opt).join('')}</optgroup>`).join('');
 }
@@ -762,7 +763,7 @@ const HINT={maxW:'Höchstes Gewicht eines Satzes',rm:'Geschätztes Maximalgewich
 const WM=['maxW','rm','vol','totR','avgR','setR'],TM=['maxS','totS'];
 const DEFC={mets:['maxW','rm','vol','maxS','totS'],kpi:true},DEFF={avg:10,weeks:10,kMonth:true,kAvg:true,kStreak:true,grid:true};
 const ccfg=c=>({...DEFC,...((S.def||{}).chart||{}),...c}),fcfg=c=>({...DEFF,...((S.def||{}).freq||{}),...c});
-const isTime=ex=>(S.logs.find(l=>l.exercise===ex)||{}).type==='time';
+const isTime=ex=>(S.logs.find(l=>l.exercise===ex)||exBy(ex)||{}).type==='time';
 function metsFor(ex,c){const base=isTime(ex)?TM:WM,en=ccfg(c||{}).mets,on=base.filter(k=>en.includes(k));return (on.length?on:[base[0]]).map(k=>[k,MET[k][0]])}
 // Schreibweise der Übungen übernehmen
 const linkCards=c=>{c.forEach(x=>{const e=x&&x.ex&&exBy(x.ex);if(e)x.ex=e.name});return c};
@@ -783,8 +784,8 @@ function validDef(d){
 function cardsInit(){
   if(!S.def)S.def=validDef(rd(KD,null))||{};
   if(S.cards)return;
-  let c=rd(KC,null);c=Array.isArray(c)?validCards(c):[];
-  if(!c.length){
+  const raw=rd(KC,null);let c=Array.isArray(raw)?validCards(raw):[];
+  if(!c.length&&!(raw&&raw.length===0)){ // leere Liste: alle Diagramme wurden gelöscht
     const first=(S.logs.find(l=>lc(l.exercise)==='beinpresse')||S.logs[0]||{}).exercise||'Beinpresse';
     c=[{id:'c1',kind:'chart',ex:first,tf:'all',met:'maxW'},{id:'freq',kind:'freq'}];
   }
@@ -1070,7 +1071,7 @@ function restoreSettings(o){
   if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
   if(Array.isArray(o.cards)){
     const cards=validCards(o.cards);
-    if(cards.length){S.cards=linkCards(cards);saveCards()}
+    if(cards.length||!o.cards.length){S.cards=linkCards(cards);saveCards()}
   }
   const d=validDef(o.defaults);if(d){S.def=d;wr(KD,d)}
 }
