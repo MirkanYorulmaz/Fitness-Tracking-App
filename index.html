@@ -395,6 +395,14 @@ function resetTimer(){stopT();tLeft=tSec;updT();$('banner').classList.add('hidde
 function preset(s){tSec=s;wr(K.T,s);resetTimer();toast('Pause: '+s+' Sekunden')}
 
 // ---------- Navigation ----------
+// Android-Zurück-Taste: oberstes Fenster schließen, sonst App in den Hintergrund
+const WINS=[['conf'],['addm'],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>closeLog()]];
+function closeTop(){
+  const w=WINS.find(([id])=>!$(id).classList.contains('hidden'));if(!w)return false;
+  if(w[1])w[1]();else $(w[0]).classList.add('hidden');
+  return true;
+}
+function bindBack(){const app=plug('App');if(app)app.addListener('backButton',()=>{if(!closeTop())app.minimizeApp()})}
 let curTab=null;
 function tab(t){
   S.scr=S.scr||{};if(curTab)S.scr[curTab]=scrollY; // Position des verlassenen Tabs merken
@@ -1105,7 +1113,7 @@ function applyBackup(p,logs,pl){
 // ---------- Start ----------
 load();showProf();
 $('dateIn').value=S.date;$('hdate').textContent='Heute ('+dde(S.date)+')';updateDateButton();
-updT();switchPlan(S.ap);tab('training');
+updT();switchPlan(S.ap);tab('training');bindBack();
 </script>
 </body>
 </html>

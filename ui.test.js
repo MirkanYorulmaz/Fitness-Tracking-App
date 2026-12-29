@@ -181,3 +181,20 @@ test('Abbruch, während Android die Benachrichtigung noch plant: sie wird wieder
   t.w.resetTimer(); finish(); await flush();
   assert.equal(planned, false);
 });
+
+test('Zurück-Taste schließt das oberste Fenster, sonst geht die App in den Hintergrund', () => {
+  const t = boot(); let back, min = 0;
+  t.w.Capacitor = { isNativePlatform: () => true, Plugins: { App: { addListener: (n, f) => { assert.equal(n, 'backButton'); back = f; }, minimizeApp: () => { min++; } } } };
+  t.w.bindBack();
+  const open = () => [...t.d.querySelectorAll('body > div.fixed.inset-0')].filter(e => !e.classList.contains('hidden')).map(e => e.id);
+  t.w.openLog(0); t.w.openEdit('Beinpresse');
+  assert.deepEqual(open(), ['logm', 'addm']);
+  back(); assert.deepEqual(open(), ['logm']);
+  back(); assert.deepEqual(open(), []);
+  assert.equal(min, 0);
+  for (const code of ['clearAll()', 'openManage()', 'openProf()', 'openCalendar()', "tab('analytics');openOrder()", 'openSet(S.cards[0].id)']) {
+    t.x(code); assert.equal(open().length, 1, code);
+    back(); assert.deepEqual(open(), [], code);
+  }
+  back(); assert.equal(min, 1);
+});
