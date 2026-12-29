@@ -125,6 +125,7 @@ inApp('Browser: JSON-Export lässt sich nach „Alles löschen“ wieder einlese
   await page.getByText('Alles löschen').tap(); await page.locator('#cy').tap();
   assert.deepEqual(await logs(), []);
   await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer });
+  await page.locator('#cy').tap();
   await page.getByText('Einträge importiert').waitFor();
   assert.deepEqual(await logs(), before);
 });
@@ -136,3 +137,11 @@ inApp('Browser: lange Namen und Notizen sprengen das Layout nicht', async page =
   }
 }, { logs: [log('2026-12-14', 'Beinpresse', Array.from({ length: 8 }, () => W(102.5, 12)), { note: 'Donaudampfschifffahrtsgesellschaft'.repeat(4) }),
   log('2026-12-14', 'Schulterdrückenanderkabelzugmaschine'.repeat(3), [W(20, 10)])] });
+
+inApp('Browser: „Übungen“ direkt nach dem Eintippen eines Plannamens wechselt den Plan', async page => {
+  await page.evaluate('openManage()');
+  await page.locator('#planl input:not([type=checkbox])').first().fill(' Push ');
+  await page.locator('#planl button', { hasText: 'Übungen' }).nth(1).tap();
+  assert.deepEqual(await page.evaluate(() => [S.me, S.plans.planA.name]), ['planB', 'Push']);
+  assert.equal(await page.locator('#planl input:not([type=checkbox])').first().inputValue(), 'Push');
+});

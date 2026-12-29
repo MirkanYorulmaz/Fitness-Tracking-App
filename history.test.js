@@ -131,7 +131,7 @@ test('JSON-Import: gültige Datei ersetzt die Daten', async () => {
   const payload = { logs: logs(), plans: { planA: { name: 'Neu A', exercises: [] }, planB: { name: 'Neu B', exercises: [] } }, warmups: { '2026-12-14': true } };
   const input = file(t, JSON.stringify(payload));
   t.w.importJSON(input);
-  await wait(60);
+  await wait(60); t.confirmYes();
   assert.equal(t.S().logs.length, 4);
   assert.equal(t.S().plans.planA.name, 'Neu A');
   assert.equal(t.S().warm['2026-12-14'], true);
@@ -144,14 +144,14 @@ test('JSON-Import: gültige Datei ersetzt die Daten', async () => {
 test('JSON-Import: nur Einträge, Pläne bleiben', async () => {
   const t = boot();
   t.w.importJSON(file(t, JSON.stringify({ logs: logs() })));
-  await wait(60);
+  await wait(60); t.confirmYes();
   assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
 });
 
 test('JSON-Import: eigene Pläne ohne planA und planB werden übernommen', async () => {
   const t = boot();
   t.w.importJSON(file(t, JSON.stringify({ logs: logs(), plans: { mein: { name: 'Mein Plan', exercises: [] }, kaputt: null } })));
-  await wait(60);
+  await wait(60); t.confirmYes();
   assert.deepEqual(Object.keys(t.S().plans), ['mein']);
   assert.equal(t.S().ap, 'mein');
   assert.match(t.$('planbar').textContent, /Mein Plan/);
@@ -175,7 +175,7 @@ test('Backup sichert Diagramme, Standardwerte, aktiven Plan und Pausenzeit', asy
   a.w.switchPlan('planB'); a.w.preset(120); a.w.exportJSON();
   const text = a.w.__blobs[0].parts[0], b = boot();
   b.w.importJSON(file(b, text));
-  await wait(60);
+  await wait(60); b.confirmYes();
   b.w.tab('analytics');
   assert.deepEqual(b.plain(b.S().cards), a.plain(a.S().cards));
   assert.equal(b.S().def.chart.tf, '3m');
@@ -186,7 +186,7 @@ test('Backup sichert Diagramme, Standardwerte, aktiven Plan und Pausenzeit', asy
 test('Backup: ungültige Einstellungen werden übergangen', async () => {
   const t = boot();
   t.w.importJSON(file(t, JSON.stringify({ logs: logs(), settings: { activePlan: 'weg', restSeconds: 'x', cards: [null, { id: 'c1', kind: 'chart', ex: 'Rudern', tf: 'nie' }, { id: 'f', kind: 'freq', weeks: 1e9 }], defaults: { chart: { mets: 5 } } } })));
-  await wait(60);
+  await wait(60); t.confirmYes();
   t.w.tab('analytics');
   assert.equal(t.S().ap, 'planA');
   assert.equal(t.app.tSec, 90);
@@ -197,14 +197,14 @@ test('Backup: ungültige Einstellungen werden übergangen', async () => {
 test('Backup: "constructor" gilt nicht als aktiver Plan', async () => {
   const t = boot();
   t.w.importJSON(file(t, JSON.stringify({ logs: logs(), settings: { activePlan: 'constructor' } })));
-  await wait(60);
+  await wait(60); t.confirmYes();
   assert.equal(t.S().ap, 'planA');
   assert.equal(t.errors.length, 0);
 });
 
 test('JSON-Import: Datei mit ungültigen Einträgen ändert nichts', async () => {
   const good = { date: '2026-12-10', exercise: 'Rudern', sets: [] };
-  for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, exercise: ' ' }]) {
+  for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, date: '2026-02-30' }, { ...good, exercise: ' ' }]) {
     const t = boot(), before = t.plain(t.S().logs);
     t.w.importJSON(file(t, JSON.stringify({ logs: [good, bad] })));
     await wait(30);
@@ -219,7 +219,7 @@ test('JSON-Import: fehlende Sätze und unsichere IDs werden bereinigt', async ()
     logs: [{ id: "x');alert(1)//", date: '2026-12-10', exercise: 'Rudern' }],
     plans: { "k')": { name: 'böse', exercises: [] }, gut: { exercises: [null, { name: 'Rudern', type: 'weight' }] } }
   })));
-  await wait(60);
+  await wait(60); t.confirmYes();
   assert.match(t.S().logs[0].id, /^log_\d+_0$/);
   assert.deepEqual(t.plain(t.S().logs[0].sets), []);
   const id = t.S().plans.gut.exercises[0].id;
@@ -236,7 +236,7 @@ test('JSON-Import: Zahlenfelder nehmen nur Zahlen an', async () => {
     ],
     plans: { planA: { name: 'A', exercises: [{ name: 'Rudern 2', type: 'weight', step: evil }, { name: 'Curls', type: 'weight', step: 1.25 }, { name: 'Rudern', type: 'weight' }, { name: 'Planks', type: 'time' }] } }
   })));
-  await wait(60);
+  await wait(60); t.confirmYes();
   assert.deepEqual(t.plain(t.S().logs.map(l => l.sets)), [
     [{ done: true, weight: 0, reps: 0 }, { done: true, weight: 12.5, reps: 8 }, { done: false, weight: 0, reps: 0 }],
     [{ done: true, seconds: 0 }, { done: true, seconds: 40 }]
@@ -275,4 +275,64 @@ test('Beispieldaten laden lässt eigene Pläne unverändert', () => {
   const before = t.plain(t.S().plans);
   t.w.resetSeed(); t.confirmYes();
   assert.deepEqual(t.plain(t.S().plans), before);
+});
+
+test('JSON-Import: fragt vor dem Ersetzen nach und ändert beim Abbrechen nichts', async () => {
+  const t = boot(), before = t.plain(t.S().logs);
+  t.w.importJSON(file(t, JSON.stringify({ logs: [] })));
+  await wait(60);
+  assert.equal(t.$('conf').classList.contains('hidden'), false);
+  assert.ok(t.$('cm').textContent.includes('Vorhandene Einträge: ' + before.length + '. Einträge im Backup: 0.'));
+  t.$('conf').querySelector('button').click();
+  assert.deepEqual(t.plain(t.S().logs), before);
+  assert.deepEqual(t.store(K.L).length, before.length);
+});
+
+test('Backup: doppelte Diagramm-IDs und ungültiger Standardzeitraum werden korrigiert', async () => {
+  const chart = (id, ex, tf = 'all') => ({ id, kind: 'chart', ex, tf, met: 'maxW' });
+  const cards = [chart('c1', 'Rudern'), chart('c1', 'Latzug'), { id: 'freq', kind: 'freq' }, { id: 'f2', kind: 'freq' }], defaults = { chart: { tf: 'nie' } };
+  const check = t => {
+    t.w.tab('analytics');
+    assert.deepEqual(t.plain(t.S().cards.map(c => c.ex || c.kind)), ['Rudern', 'Latzug', 'freq']);
+    assert.equal(new Set(t.S().cards.map(c => c.id)).size, 3);
+    t.w.addCard();
+    assert.equal(t.S().cards.at(-1).tf, 'all');
+    assert.equal(t.errors.length, 0);
+  };
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: logs(), settings: { cards, defaults } })));
+  await wait(60); t.confirmYes();
+  check(t);
+  check(boot({ storage: { fittrack_cards_v1: cards, fittrack_defaults_v1: defaults } })); // schon beschädigt gespeichert
+});
+
+test('Doppelte Eintrags-IDs: Löschen entfernt nur einen Eintrag', async () => {
+  const two = ['Rudern', 'Latzug'].map(n => ({ ...log('2026-12-10', n, [W(30, 10)]), id: 'gleich' }));
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: two })));
+  await wait(60); t.confirmYes();
+  for (const a of [t, boot({ storage: { [K.L]: two } })]) {
+    a.w.delLog('gleich'); a.confirmYes();
+    assert.deepEqual(a.store(K.L).map(l => l.exercise), ['Latzug']);
+  }
+});
+
+test('JSON-Import: fehlende Werte zählen als 0', async () => {
+  const t = hist(boot());
+  t.w.importJSON(file(t, JSON.stringify({ logs: [{ date: '2026-12-10', exercise: 'Rudern', sets: [{ done: true }] }, { date: '2026-12-10', exercise: 'Halten', sets: [{ seconds: 30 }] }] })));
+  await wait(60); t.confirmYes();
+  assert.deepEqual(t.plain(t.S().logs.map(l => [l.type, l.sets[0]])), [['weight', { done: true, weight: 0, reps: 0 }], ['time', { done: false, seconds: 30 }]]);
+  assert.doesNotMatch(t.$('hist').textContent, /undefined/);
+});
+
+test('Verlauf zeigt zuerst 50 Trainingstage und lädt ältere nach', () => {
+  const t = boot();
+  t.S().logs = Array.from({ length: 60 }, (_, i) => log(t.call('addDays', '2026-12-14', -i), 'Rudern', [W(30, 10)]));
+  hist(t);
+  assert.equal(t.$('hist').querySelectorAll('.card').length, 50);
+  const more = t.$('hist').lastElementChild;
+  assert.match(more.textContent, /Ältere Trainingstage anzeigen \(10\)/);
+  more.click();
+  assert.equal(t.$('hist').querySelectorAll('.card').length, 60);
+  assert.equal(t.$('hist').querySelectorAll('.card + button').length, 0);
 });

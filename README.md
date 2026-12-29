@@ -40,7 +40,7 @@ Updates only install over an existing version if both are signed with the same k
 Add two secrets under **Settings → Secrets and variables → Actions**: `KEYSTORE_BASE64` (the base64 output) and `KEYSTORE_PASSWORD`.
 Keep the keystore and password in a safe place and never commit them. Without the secrets the build falls back to a debug APK with a changing key.
 
-The key is only available to a separate signing job that runs no npm or Gradle code. Package versions are fixed in `package-lock.json`; commit it whenever you change dependencies.
+The APK is only built if the tests pass. The key is only available to a separate signing job that runs no npm or Gradle code. Package versions are fixed in `package-lock.json`; commit it whenever you change dependencies.
 
 With the signing key in place, the build also produces the `FitTrack-Pro-AAB` artifact, the app bundle for Google Play.
 
@@ -71,7 +71,7 @@ Notifications and saving to the device folders still need a check on a real phon
 | `index.html` | the whole app (HTML, CSS, JavaScript) |
 | `tailwind.css` | generated stylesheet, rebuild with `npm run css` after changing classes |
 | `tailwind.src.css` | Tailwind input file |
-| `chart.umd.min.js` | Chart.js, bundled locally |
+| `chart.umd.min.js` | Chart.js, bundled locally; after updating `chart.js` in `package.json`, run `npm run chart` |
 | `assets/` | app icon, turned into all Android sizes during the build |
 | `capacitor.config.json` | Capacitor configuration |
 | `package.json` | dependencies for the Android build and the tests |

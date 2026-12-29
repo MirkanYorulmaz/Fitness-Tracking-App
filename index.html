@@ -251,7 +251,15 @@ const lc=s=>String(s||'').toLowerCase();
 let S={prof:{name:'',weight:0,unit:'kg'},ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
 
 function rd(k,fb){try{const v=localStorage.getItem(k);return v===null?fb:JSON.parse(v)}catch(e){return fb}}
-function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+// Schlägt das Speichern fehl, erscheint ein Fehler; Erfolgsmeldungen derselben Aktion entfallen
+let wrFail=false;
+const WRERR='Nicht gespeichert! Der Speicher ist voll oder gesperrt. Bitte ein Backup exportieren.';
+function wr(k,v){
+  try{localStorage.setItem(k,JSON.stringify(v))}catch(e){
+    if(!wrFail){wrFail=true;setTimeout(()=>{wrFail=false},0)}
+    if(![...$('toasts').children].some(t=>t.textContent===WRERR))toast(WRERR,true);
+  }
+}
 const saveL=()=>wr(K.L,S.logs),saveP=()=>{wr(K.P,S.plans);saveX()},saveW=()=>wr(K.W,S.warm);
 
 // Nur eigene Schlüssel zählen, sonst gälte z. B. "constructor" als Plan
@@ -316,18 +324,26 @@ function renameEx(e,n){
 }
 // Auswahlliste, nach Muskelgruppen gegliedert
 function exOpts(cur){
-  const by={};exNames().forEach(n=>{const g=(exBy(n)||{}).group||'';(by[g]=by[g]||[]).push(n)});
+  const by={},all=exNames();if(cur&&!all.includes(cur))all.push(cur); // Übung eines Diagramms, die es sonst nicht mehr gibt
+  all.forEach(n=>{const g=(exBy(n)||{}).group||'';(by[g]=by[g]||[]).push(n)});
   const opt=n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`;
   return [...GRP,''].filter(g=>by[g]).map(g=>`<optgroup label="${g||'Ohne Muskelgruppe'}">${by[g].map(opt).join('')}</optgroup>`).join('');
 }
 
+// Nicht lesbare Daten unter eigenem Schlüssel aufheben, bevor sie überschrieben werden; false = es gab keine
+function rescue(k){
+  try{const v=localStorage.getItem(k);if(v===null)return false;localStorage.setItem(k+DMG+Date.now(),v)}catch(e){}
+  toast('Gespeicherte Daten waren beschädigt. Die Originaldaten sind im JSON Export enthalten.',true);return true;
+}
+const DMG='_defekt_',damaged=()=>Object.keys(localStorage).filter(k=>k.includes(DMG));
 function load(){
   S.prof=validProf(rd(K.U,null));
-  const l=rd(K.L,null);S.logs=Array.isArray(l)?l:seed();if(!Array.isArray(l))saveL();
-  const p=rd(K.P,null),own={};
+  const l=rd(K.L,null);S.logs=Array.isArray(l)?l:rescue(K.L)?[]:seed();if(!Array.isArray(l))saveL();
+  const p=rd(K.P,null),own={};if(!p||typeof p!=='object')rescue(K.P);
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
   if(Object.keys(own).length)S.plans=own;else saveP();
-  const x=rd(K.X,null),old=!Array.isArray(x)||S.logs.some(l=>!l.exId);
+  const n=new Set(S.logs.map(l=>l.id)).size;if(n<S.logs.length)S.logs=uniqIds(S.logs,'log_');
+  const x=rd(K.X,null),old=!Array.isArray(x)||n<S.logs.length||S.logs.some(l=>!l.exId);
   linkAll(x);if(old){saveL();saveP()}
   S.warm=rd(K.W,{})||{};
   const a=rd(K.A,'planA');S.ap=hasPlan(a)?a:firstVis();
@@ -335,6 +351,7 @@ function load(){
 }
 
 function toast(m,err){
+  if(wrFail&&!err)return;
   const t=document.createElement('div');
   t.className='border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-center transition-all duration-300 '+(err?'bg-rose-600 text-white border-rose-400/30':'bg-slate-800 text-emerald-300 border-emerald-500/40');
   t.textContent=m;$('toasts').appendChild(t);
@@ -378,6 +395,14 @@ function resetTimer(){stopT();tLeft=tSec;updT();$('banner').classList.add('hidde
 function preset(s){tSec=s;wr(K.T,s);resetTimer();toast('Pause: '+s+' Sekunden')}
 
 // ---------- Navigation ----------
+// Android-Zurück-Taste: oberstes Fenster schließen, sonst App in den Hintergrund
+const WINS=[['conf'],['addm'],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>closeLog()]];
+function closeTop(){
+  const w=WINS.find(([id])=>!$(id).classList.contains('hidden'));if(!w)return false;
+  if(w[1])w[1]();else $(w[0]).classList.add('hidden');
+  return true;
+}
+function bindBack(){const app=plug('App');if(app)app.addListener('backButton',()=>{if(!closeTop())app.minimizeApp()})}
 let curTab=null;
 function tab(t){
   S.scr=S.scr||{};if(curTab)S.scr[curTab]=scrollY; // Position des verlassenen Tabs merken
@@ -455,7 +480,10 @@ function renderCalendar(){
   $('calendarInfo').textContent=selectedCount?dde(S.date)+' · '+selectedCount+' '+(selectedCount===1?'Trainingseintrag':'Trainingseinträge')+(warm?' · Aufwärmen ✓':''):dde(S.date)+' · Kein Training';
 }
 const openDatePicker=openCalendar,closeDatePicker=closeCalendar,shiftDateMonth=shiftCalendar;
-function toggleWarm(){S.warm[S.date]=$('warm').checked;saveW();if($('warm').checked)toast('Aufwärmen Schultern abgehakt! 💪')}
+function toggleWarm(){
+  const on=$('warm').checked;checkDay();$('warm').checked=on; // nach Mitternacht zählt der neue Tag
+  S.warm[S.date]=on;saveW();if(on)toast('Aufwärmen Schultern abgehakt! 💪');
+}
 const entryFor=(d,n)=>{const m=S.logs.filter(l=>l.date===d&&lc(l.exercise)===lc(n));return m[m.length-1]||null};
 const lastBefore=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
 const lastUpTo=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<=d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
@@ -564,8 +592,9 @@ function addSet(){
   S.sets.push(S.et==='time'?{seconds:l?+l.seconds||45:45,done:false}:{weight:l?+l.weight||0:15,reps:l?+l.reps||12:12,done:false});if(S.eid)persist();renderSets();
 }
 function delSet(i){
-  if(S.sets.length<=1)return;S.sets.splice(i,1);
-  if(S.eid){if(S.sets.some(s=>s.done))persist();else dropCurrent()}
+  if(S.sets.length<=1)return;const [d]=S.sets.splice(i,1);
+  // Ohne Haken bleibt ein Eintrag nur, wenn er schon vorher keinen hatte (z. B. importiert)
+  if(S.eid){if(d.done&&!S.sets.some(s=>s.done))dropCurrent();else persist()}
   renderSets();
 }
 function persist(){
@@ -708,7 +737,12 @@ function planVis(k,on){
   S.plans[k].visible=on;if(!on&&S.ap===k){S.ap=firstVis();wr(K.A,S.ap)}
   saveP();renderManage();
 }
-function planName(k,v){v=v.trim();if(v)S.plans[k].name=v;saveP();renderManage()}
+// Nur die Texte aktualisieren: Neuzeichnen würde den Knopf entfernen, dessen Antippen die Eingabe gerade beendet
+function planName(k,v){
+  v=v.trim();if(v)S.plans[k].name=v;saveP();
+  const row=$('planl').children[Object.keys(S.plans).indexOf(k)];if(row)row.querySelectorAll('input')[1].value=S.plans[k].name;
+  if(k===S.me)$('msub').textContent='Übungen von „'+S.plans[k].name+'“';
+}
 function addPlan(){
   const k='plan'+Date.now();S.plans[k]={name:'Neuer Plan '+(Object.keys(S.plans).length+1),exercises:[],visible:false};
   S.me=k;saveP();renderManage();toast('Plan angelegt – Haken setzen, um ihn oben anzuzeigen');
@@ -723,7 +757,12 @@ function delPlan(k){
   });
 }
 function mv(i,d){const a=S.plans[S.me].exercises,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];saveP();renderManage()}
-function rm(i){S.plans[S.me].exercises.splice(i,1);saveP();renderManage()}
+function rm(i){
+  const pl=S.plans[S.me],e=pl.exercises[i];
+  confirmBox('"'+e.name+'" entfernen?','Die Übung wird aus '+pl.name+' entfernt. '+(S.logs.some(l=>l.exId===e.id)?'Gespeicherte Werte im Verlauf bleiben erhalten.':Object.values(S.plans).some(p=>p!==pl&&p.exercises.includes(e))?'In anderen Plänen bleibt sie erhalten.':'Sie hat keine Einträge, deshalb gehen auch Stufen und Muskelgruppe verloren.'),()=>{
+    pl.exercises=pl.exercises.filter(x=>x!==e);saveP();renderManage();
+  });
+}
 
 // ---------- Fortschritt ----------
 const TF=[['4w','4 Wo.',28],['3m','3 Mon.',90],['6m','6 Mon.',183],['all','Alle',0]];
@@ -735,15 +774,29 @@ const HINT={maxW:'Höchstes Gewicht eines Satzes',rm:'Geschätztes Maximalgewich
 const WM=['maxW','rm','vol','totR','avgR','setR'],TM=['maxS','totS'];
 const DEFC={mets:['maxW','rm','vol','maxS','totS'],kpi:true},DEFF={avg:10,weeks:10,kMonth:true,kAvg:true,kStreak:true,grid:true};
 const ccfg=c=>({...DEFC,...((S.def||{}).chart||{}),...c}),fcfg=c=>({...DEFF,...((S.def||{}).freq||{}),...c});
-const isTime=ex=>(S.logs.find(l=>l.exercise===ex)||{}).type==='time';
+const isTime=ex=>(S.logs.find(l=>l.exercise===ex)||exBy(ex)||{}).type==='time';
 function metsFor(ex,c){const base=isTime(ex)?TM:WM,en=ccfg(c||{}).mets,on=base.filter(k=>en.includes(k));return (on.length?on:[base[0]]).map(k=>[k,MET[k][0]])}
 // Schreibweise der Übungen übernehmen
 const linkCards=c=>{c.forEach(x=>{const e=x&&x.ex&&exBy(x.ex);if(e)x.ex=e.name});return c};
+// Diagramme und Standardwerte aus Backup oder Speicher prüfen
+const okMets=c=>c.mets===undefined||Array.isArray(c.mets),okNum=v=>v===undefined||(v>=1&&v<=104),okTf=v=>TF.some(t=>t[0]===v);
+const freshId=pre=>pre+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+// Doppelte IDs ersetzen, die erste bleibt
+const uniqIds=(a,pre)=>{const seen=new Set();return a.map(x=>{if(seen.has(x.id))x={...x,id:freshId(pre)};seen.add(x.id);return x})};
+function validCards(a){
+  let freq=0; // Trainingsfrequenz gibt es nur einmal
+  return uniqIds(a.filter(c=>c&&typeof c.id==='string'&&/^[\w-]+$/.test(c.id)&&(c.kind==='freq'?okNum(c.avg)&&okNum(c.weeks)&&!freq++:c.kind==='chart'&&typeof c.ex==='string'&&okTf(c.tf)&&okMets(c))),'c');
+}
+function validDef(d){
+  if(!d||typeof d!=='object')return null;
+  const c=d.chart||{},f=d.freq||{};
+  return okMets(c)&&(c.tf===undefined||okTf(c.tf))&&okNum(f.avg)&&okNum(f.weeks)?d:null;
+}
 function cardsInit(){
-  if(!S.def)S.def=rd(KD,{})||{};
+  if(!S.def)S.def=validDef(rd(KD,null))||{};
   if(S.cards)return;
-  let c=rd(KC,null);
-  if(!Array.isArray(c)||!c.length){
+  const raw=rd(KC,null);let c=Array.isArray(raw)?validCards(raw):[];
+  if(!c.length&&!(raw&&raw.length===0)){ // leere Liste: alle Diagramme wurden gelöscht
     const first=(S.logs.find(l=>lc(l.exercise)==='beinpresse')||S.logs[0]||{}).exercise||'Beinpresse';
     c=[{id:'c1',kind:'chart',ex:first,tf:'all',met:'maxW'},{id:'freq',kind:'freq'}];
   }
@@ -944,19 +997,23 @@ function freq(){
 }
 
 // ---------- Verlauf & Backup ----------
+// Zuerst nur die neuesten Trainingstage zeichnen, ältere auf Wunsch
+const HDAYS=50;let histN=HDAYS;
+function moreHist(){histN+=HDAYS;history_()}
 function history_(){
   const f=$('hf').value||'ALL',by={};
   S.logs.filter(l=>f==='ALL'||l.exercise===f).sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
-  const ds=Object.keys(by);
+  const all=Object.keys(by),ds=all.slice(0,histN);
   $('hist').innerHTML=ds.length?ds.map(d=>`<div class="card rounded-2xl p-3.5 space-y-2">
     <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-emerald-400">${dde(d)}</span>${S.warm[d]?'<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">✓ Aufwärmen</span>':''}</div>
     ${by[d].map(l=>`<div class="flex items-start justify-between gap-2 border-t border-slate-800 pt-2"><div class="min-w-0"><p class="text-sm font-bold">${esc(l.exercise)}</p><p class="text-xs text-slate-400">${esc(sum(l))}</p>${l.note?`<p class="text-[11px] text-amber-300 mt-0.5">📝 ${esc(l.note)}</p>`:''}</div>
       <button onclick="delLog('${l.id}')" class="text-slate-500 text-sm px-1">🗑</button></div>`).join('')}</div>`).join('')
+    +(all.length>ds.length?`<button onclick="moreHist()" class="w-full py-3.5 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs font-semibold">Ältere Trainingstage anzeigen (${all.length-ds.length})</button>`:'')
     :'<p class="text-center text-xs text-slate-500 py-8">Noch keine Einträge.</p>';
 }
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
 function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt. Deine Pläne bleiben erhalten.',()=>{S.logs=seed();linkLogs();saveL();saveX();fillSelects();history_();toast('Beispieldaten geladen!')})}
-function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
+function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};damaged().forEach(k=>localStorage.removeItem(k));saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
 // Capacitor-Plugin in der Android-App, im Browser null
 const plug=n=>{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins[n]||null};
 // Speichert direkt auf dem Handy und liefert den Ordner, sonst null (z. B. Android 10 und älter)
@@ -986,7 +1043,7 @@ async function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   return true;
 }
-async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
+async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)},damaged:damaged().length?Object.fromEntries(damaged().map(k=>[k,localStorage.getItem(k)])):undefined},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
 async function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),...(S.prof.name?['Name: '+S.prof.name]:[]),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
@@ -1009,17 +1066,20 @@ function validPlans(p){
   });
   return ok;
 }
-function validSet(s){
+function validSet(s,time){
   const o={done:!!s.done};
-  ['weight','reps','seconds'].forEach(f=>{if(f in s)o[f]=numIn(s[f])});
+  ['weight','reps','seconds'].forEach(f=>{if(f in s||(f==='seconds')===time)o[f]=numIn(s[f])}); // fehlende Werte zählen als 0
   return o;
 }
+// Lehnt Tage ab, die es nicht gibt, z. B. den 30. Februar
+const realDay=d=>{const t=new Date(d+'T12:00:00');return !isNaN(t)&&localISO(t)===d};
 // Prüft alle Einträge eines Backups, bevor etwas gespeichert wird
 function validLogs(a){
-  return a.map((l,i)=>{
-    if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||isNaN(new Date(l.date+'T12:00:00')))throw 0;
-    return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object').map(validSet):[]};
-  });
+  return uniqIds(a.map((l,i)=>{
+    if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!realDay(l.date))throw 0;
+    const sets=Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object'):[],type=l.type==='time'||(!l.type&&sets.some(s=>'seconds' in s))?'time':'weight';
+    return {...l,type,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:sets.map(s=>validSet(s,type==='time'))};
+  }),'log_');
 }
 // Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine
 function restoreSettings(o){
@@ -1027,32 +1087,33 @@ function restoreSettings(o){
   if(o.profile&&typeof o.profile==='object'){S.prof=validProf(o.profile);wr(K.U,S.prof);showProf()}
   if(typeof o.activePlan==='string'&&hasPlan(o.activePlan)){S.ap=o.activePlan;wr(K.A,S.ap)}
   if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
-  const mets=c=>c.mets===undefined||Array.isArray(c.mets),num=v=>v===undefined||(v>=1&&v<=104);
   if(Array.isArray(o.cards)){
-    const cards=o.cards.filter(c=>c&&typeof c.id==='string'&&/^[\w-]+$/.test(c.id)&&(c.kind==='freq'?num(c.avg)&&num(c.weeks):c.kind==='chart'&&typeof c.ex==='string'&&TF.some(t=>t[0]===c.tf)&&mets(c)));
-    if(cards.length){S.cards=linkCards(cards);saveCards()}
+    const cards=validCards(o.cards);
+    if(cards.length||!o.cards.length){S.cards=linkCards(cards);saveCards()}
   }
-  const d=o.defaults;
-  if(d&&typeof d==='object'&&mets(d.chart||{})&&num((d.freq||{}).avg)&&num((d.freq||{}).weeks)){S.def=d;wr(KD,d)}
+  const d=validDef(o.defaults);if(d){S.def=d;wr(KD,d)}
 }
 function importJSON(ev){
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{try{
     const p=JSON.parse(e.target.result);if(!p||!Array.isArray(p.logs))throw 0;
     const logs=validLogs(p.logs),pl=validPlans(p.plans);
-    S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
-    linkAll(p.exercises);
-    if(!hasPlan(S.ap)){S.ap=firstVis();wr(K.A,S.ap)}
-    restoreSettings(p.settings);
-    saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
+    confirmBox('Backup importieren?','Vorhandene Einträge: '+S.logs.length+'. Einträge im Backup: '+logs.length+'. Der Import ersetzt deinen Verlauf und, falls im Backup enthalten, auch Pläne, Profil und Einstellungen.',()=>applyBackup(p,logs,pl));
   }catch(x){toast('Fehler: Ungültige JSON-Datei.',true)}ev.target.value=''};
   r.readAsText(f);
+}
+function applyBackup(p,logs,pl){
+  S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
+  linkAll(p.exercises);
+  if(!hasPlan(S.ap)){S.ap=firstVis();wr(K.A,S.ap)}
+  restoreSettings(p.settings);
+  saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
 }
 
 // ---------- Start ----------
 load();showProf();
 $('dateIn').value=S.date;$('hdate').textContent='Heute ('+dde(S.date)+')';updateDateButton();
-updT();switchPlan(S.ap);tab('training');
+updT();switchPlan(S.ap);tab('training');bindBack();
 </script>
 </body>
 </html>

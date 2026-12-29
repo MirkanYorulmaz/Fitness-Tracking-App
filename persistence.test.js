@@ -12,7 +12,7 @@ test('Neustart: Reihenfolge und Entfernen im Plan bleiben', () => {
   const t = boot();
   t.w.openManage(); t.w.mv(0, 1);
   assert.deepEqual(names(restart(t)).slice(0, 2), ['Brustpresse', 'Beinpresse']);
-  t.w.rm(0);
+  t.w.rm(0); t.confirmYes();
   const a = names(restart(t));
   assert.equal(a.length, 7);
   assert.equal(a.includes('Brustpresse'), false);
@@ -55,6 +55,7 @@ test('Neustart: Import mit Plänen und Aufwärmen bleibt vollständig erhalten',
   const t = boot(), input = { files: [new t.w.File([src.w.__blobs[0].parts[0]], 'b.json')], value: 'x' };
   t.w.importJSON({ target: input });
   for (let i = 0; i < 100 && input.value; i++) await new Promise(r => setTimeout(r, 10));
+  t.confirmYes();
   const again = restart(t);
   assert.deepEqual(again.plain(again.S().logs), src.plain(src.S().logs));
   assert.deepEqual(again.plain(again.S().plans), src.plain(src.S().plans));

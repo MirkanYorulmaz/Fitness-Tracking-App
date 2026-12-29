@@ -55,7 +55,9 @@ test('Plan ausblenden: letzter sichtbarer bleibt, aktiver wechselt', () => {
 
 test('Plan umbenennen: Leerzeichen entfernt, leerer Name ignoriert', () => {
   const t = boot();
+  t.w.openManage();
   t.w.planName('planA', '  Push  ');
+  assert.match(t.$('msub').textContent, /Push/);
   assert.equal(t.S().plans.planA.name, 'Push');
   t.w.planName('planA', '   ');
   assert.equal(t.S().plans.planA.name, 'Push');
@@ -149,9 +151,13 @@ test('Schrittweite, Reihenfolge und Entfernen in der Verwaltung', () => {
   t.w.mv(1, -1); assert.equal(ex[0].name, 'Brustpresse');
   t.w.mv(0, -1); assert.equal(ex[0].name, 'Brustpresse'); // am Rand nichts
   t.w.mv(ex.length - 1, 1); assert.equal(ex.at(-1).name, 'Planks');
-  t.w.rm(0); assert.equal(ex.length, 7);
-  t.S().plans.planA.exercises = [ex[0]];
-  t.w.rm(0); assert.equal(t.S().plans.planA.exercises.length, 0); // Pläne dürfen leer sein
+  t.w.rm(0); assert.equal(ex.length, 8); assert.match(t.$('cm').textContent, /im Verlauf bleiben/);
+  t.confirmYes(); assert.equal(t.S().plans.planA.exercises.length, 7);
+  t.S().logs = [];
+  t.w.rm(0); assert.match(t.$('cm').textContent, /anderen Plänen/);
+  t.S().plans.planA.exercises = [ex[0]]; delete t.S().plans.planB;
+  t.w.rm(0); assert.match(t.$('cm').textContent, /Stufen und Muskelgruppe verloren/);
+  t.confirmYes(); assert.equal(t.S().plans.planA.exercises.length, 0); // Pläne dürfen leer sein
 });
 
 test('eigene Schrittweite wirkt beim Plus/Minus im Satz-Fenster', () => {

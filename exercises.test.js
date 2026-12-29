@@ -8,6 +8,7 @@ const strip = a => a.map(({ exId, ...l }) => l);
 const importFile = async (t, data) => {
   t.w.FileReader = class { readAsText(f) { this.onload({ target: { result: f } }); } };
   t.w.importJSON({ target: { files: [JSON.stringify(data)], value: '' } });
+  t.confirmYes();
 };
 
 test('Daten der alten Version: kein Eintrag geht verloren, alle bekommen eine ID', () => {
@@ -91,7 +92,7 @@ test('Muskelgruppen: Voreinstellung, Auswahl, Gliederung und Sortierung', () => 
 
 test('aus dem Plan entfernte Übungen bleiben bearbeitbar und kommen mit Verlauf zurück', () => {
   const t = boot(), id = ex(t, 'Facepulls').id;
-  t.w.openManage(); t.w.rm(6);
+  t.w.openManage(); t.w.rm(6); t.confirmYes();
   assert.match(t.$('restl').textContent, /Nur im Verlauf.*Facepulls/s);
   t.$('restl').querySelector('button').click();
   t.$('addGroup').value = 'Arme'; t.w.addEx();

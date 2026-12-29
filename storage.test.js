@@ -17,9 +17,18 @@ test('vorhandene Daten werden geladen, nicht überschrieben', () => {
   assert.equal(t.S().logs.length, 1);
 });
 
-test('kaputte Daten fallen auf die Beispieldaten zurück', () => {
-  const t = boot({ storage: { [K.L]: 'nope{' } });
-  assert.equal(t.S().logs.length, t.x('seed()').length);
+test('kaputte Daten: kein Überschreiben mit Beispieldaten, Original bleibt im Export', async () => {
+  const t = boot({ storage: { [K.L]: 'nope{', [K.P]: '{"planA' } });
+  assert.equal(t.S().logs.length, 0);
+  assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
+  assert.ok(t.toasts().every(m => /beschädigt/.test(m)));
+  await t.w.exportJSON();
+  const d = JSON.parse(t.w.__blobs[0].parts[0]).damaged;
+  assert.deepEqual(Object.values(d).sort(), ['nope{', '{"planA']);
+  t.w.clearAll(); t.confirmYes();                          // „Alles löschen“ entfernt auch die Kopien
+  assert.deepEqual(Object.keys(t.w.localStorage).filter(k => k.includes('defekt')), []);
+  await t.w.exportJSON();
+  assert.equal('damaged' in JSON.parse(t.w.__blobs[1].parts[0]), false);
 });
 
 test('gespeicherte Pläne inkl. eigener Pläne werden geladen', () => {
@@ -65,4 +74,17 @@ test('kaputte Diagramm-Karten fallen auf Standard zurück', () => {
   const t = boot({ storage: { [K.C]: 'junk' } });
   t.w.tab('analytics');
   assert.deepEqual(t.plain(t.S().cards.map(c => c.kind)), ['chart', 'freq']);
+});
+
+test('Schreibfehler werden gemeldet, ohne gleichzeitig Erfolg zu melden', () => {
+  const t = boot();
+  const set = t.w.Storage.prototype.setItem;
+  t.w.Storage.prototype.setItem = () => { throw new Error('quota'); };
+  t.w.openLog(0); t.w.allDone(); t.w.saveEntry(false);
+  assert.equal(t.toasts().length, 1);
+  assert.match(t.toasts()[0], /^Nicht gespeichert!/);
+  t.w.Storage.prototype.setItem = set;
+  t.T.runTimeouts();                                       // nächste Aktion meldet wieder normal
+  t.w.openLog(0); t.w.saveEntry(false);
+  assert.match(t.toasts().at(-1), /gespeichert! ✓/);
 });
