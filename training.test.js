@@ -378,3 +378,11 @@ test('Satz aus einem Eintrag ohne Haken entfernen: der Eintrag bleibt', () => {
   t.w.openLog(0); t.w.delSet(0);
   assert.deepEqual(t.store(K.L)[0].sets.map(s => s.weight), [55]);
 });
+
+test('Aufwärmen nach Mitternacht zählt für den neuen Tag', () => {
+  const t = boot({ now: '2026-12-14T23:59:00' });
+  t.setNow('2026-12-15T00:01:00');
+  t.$('warm').checked = true; t.w.toggleWarm();
+  assert.deepEqual(t.store('fittrack_warmups_v1'), { '2026-12-15': true });
+  assert.equal(t.$('warm').checked, true);
+});

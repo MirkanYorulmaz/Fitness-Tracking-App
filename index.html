@@ -472,7 +472,10 @@ function renderCalendar(){
   $('calendarInfo').textContent=selectedCount?dde(S.date)+' · '+selectedCount+' '+(selectedCount===1?'Trainingseintrag':'Trainingseinträge')+(warm?' · Aufwärmen ✓':''):dde(S.date)+' · Kein Training';
 }
 const openDatePicker=openCalendar,closeDatePicker=closeCalendar,shiftDateMonth=shiftCalendar;
-function toggleWarm(){S.warm[S.date]=$('warm').checked;saveW();if($('warm').checked)toast('Aufwärmen Schultern abgehakt! 💪')}
+function toggleWarm(){
+  const on=$('warm').checked;checkDay();$('warm').checked=on; // nach Mitternacht zählt der neue Tag
+  S.warm[S.date]=on;saveW();if(on)toast('Aufwärmen Schultern abgehakt! 💪');
+}
 const entryFor=(d,n)=>{const m=S.logs.filter(l=>l.date===d&&lc(l.exercise)===lc(n));return m[m.length-1]||null};
 const lastBefore=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
 const lastUpTo=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<=d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
