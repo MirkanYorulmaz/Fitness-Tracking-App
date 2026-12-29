@@ -329,10 +329,16 @@ function exOpts(cur){
   return [...GRP,''].filter(g=>by[g]).map(g=>`<optgroup label="${g||'Ohne Muskelgruppe'}">${by[g].map(opt).join('')}</optgroup>`).join('');
 }
 
+// Nicht lesbare Daten unter eigenem Schlüssel aufheben, bevor sie überschrieben werden; false = es gab keine
+function rescue(k){
+  try{const v=localStorage.getItem(k);if(v===null)return false;localStorage.setItem(k+DMG+Date.now(),v)}catch(e){}
+  toast('Gespeicherte Daten waren beschädigt. Die Originaldaten sind im JSON Export enthalten.',true);return true;
+}
+const DMG='_defekt_',damaged=()=>Object.keys(localStorage).filter(k=>k.includes(DMG));
 function load(){
   S.prof=validProf(rd(K.U,null));
-  const l=rd(K.L,null);S.logs=Array.isArray(l)?l:seed();if(!Array.isArray(l))saveL();
-  const p=rd(K.P,null),own={};
+  const l=rd(K.L,null);S.logs=Array.isArray(l)?l:rescue(K.L)?[]:seed();if(!Array.isArray(l))saveL();
+  const p=rd(K.P,null),own={};if(!p||typeof p!=='object')rescue(K.P);
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
   if(Object.keys(own).length)S.plans=own;else saveP();
   const x=rd(K.X,null),old=!Array.isArray(x)||S.logs.some(l=>!l.exId);
@@ -965,7 +971,7 @@ function history_(){
 }
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
 function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt. Deine Pläne bleiben erhalten.',()=>{S.logs=seed();linkLogs();saveL();saveX();fillSelects();history_();toast('Beispieldaten geladen!')})}
-function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
+function clearAll(){confirmBox('Alle Daten löschen?','Alle gespeicherten Workouts werden unwiderruflich gelöscht.',()=>{S.logs=[];S.warm={};damaged().forEach(k=>localStorage.removeItem(k));saveL();saveW();fillSelects();history_();toast('Alle Trainingsdaten gelöscht.')})}
 // Capacitor-Plugin in der Android-App, im Browser null
 const plug=n=>{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins[n]||null};
 // Speichert direkt auf dem Handy und liefert den Ordner, sonst null (z. B. Android 10 und älter)
@@ -995,7 +1001,7 @@ async function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   return true;
 }
-async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)}},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
+async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)},damaged:damaged().length?Object.fromEntries(damaged().map(k=>[k,localStorage.getItem(k)])):undefined},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
 async function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),...(S.prof.name?['Name: '+S.prof.name]:[]),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));

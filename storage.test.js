@@ -17,9 +17,18 @@ test('vorhandene Daten werden geladen, nicht überschrieben', () => {
   assert.equal(t.S().logs.length, 1);
 });
 
-test('kaputte Daten fallen auf die Beispieldaten zurück', () => {
-  const t = boot({ storage: { [K.L]: 'nope{' } });
-  assert.equal(t.S().logs.length, t.x('seed()').length);
+test('kaputte Daten: kein Überschreiben mit Beispieldaten, Original bleibt im Export', async () => {
+  const t = boot({ storage: { [K.L]: 'nope{', [K.P]: '{"planA' } });
+  assert.equal(t.S().logs.length, 0);
+  assert.equal(t.S().plans.planA.name, 'Plan A (Standard)');
+  assert.ok(t.toasts().every(m => /beschädigt/.test(m)));
+  await t.w.exportJSON();
+  const d = JSON.parse(t.w.__blobs[0].parts[0]).damaged;
+  assert.deepEqual(Object.values(d).sort(), ['nope{', '{"planA']);
+  t.w.clearAll(); t.confirmYes();                          // „Alles löschen“ entfernt auch die Kopien
+  assert.deepEqual(Object.keys(t.w.localStorage).filter(k => k.includes('defekt')), []);
+  await t.w.exportJSON();
+  assert.equal('damaged' in JSON.parse(t.w.__blobs[1].parts[0]), false);
 });
 
 test('gespeicherte Pläne inkl. eigener Pläne werden geladen', () => {
