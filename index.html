@@ -1054,16 +1054,19 @@ function validPlans(p){
   });
   return ok;
 }
-function validSet(s){
+function validSet(s,time){
   const o={done:!!s.done};
-  ['weight','reps','seconds'].forEach(f=>{if(f in s)o[f]=numIn(s[f])});
+  ['weight','reps','seconds'].forEach(f=>{if(f in s||(f==='seconds')===time)o[f]=numIn(s[f])}); // fehlende Werte zählen als 0
   return o;
 }
+// Lehnt Tage ab, die es nicht gibt, z. B. den 30. Februar
+const realDay=d=>{const t=new Date(d+'T12:00:00');return !isNaN(t)&&localISO(t)===d};
 // Prüft alle Einträge eines Backups, bevor etwas gespeichert wird
 function validLogs(a){
   return uniqIds(a.map((l,i)=>{
-    if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||isNaN(new Date(l.date+'T12:00:00')))throw 0;
-    return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object').map(validSet):[]};
+    if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!realDay(l.date))throw 0;
+    const sets=Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object'):[],type=l.type==='time'||(!l.type&&sets.some(s=>'seconds' in s))?'time':'weight';
+    return {...l,type,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:sets.map(s=>validSet(s,type==='time'))};
   }),'log_');
 }
 // Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine

@@ -204,7 +204,7 @@ test('Backup: "constructor" gilt nicht als aktiver Plan', async () => {
 
 test('JSON-Import: Datei mit ungültigen Einträgen ändert nichts', async () => {
   const good = { date: '2026-12-10', exercise: 'Rudern', sets: [] };
-  for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, exercise: ' ' }]) {
+  for (const bad of [{}, null, { ...good, date: undefined }, { ...good, date: '10.12.2026' }, { ...good, date: '2026-99-99' }, { ...good, date: '2026-02-30' }, { ...good, exercise: ' ' }]) {
     const t = boot(), before = t.plain(t.S().logs);
     t.w.importJSON(file(t, JSON.stringify({ logs: [good, bad] })));
     await wait(30);
@@ -315,4 +315,12 @@ test('Doppelte Eintrags-IDs: Löschen entfernt nur einen Eintrag', async () => {
     a.w.delLog('gleich'); a.confirmYes();
     assert.deepEqual(a.store(K.L).map(l => l.exercise), ['Latzug']);
   }
+});
+
+test('JSON-Import: fehlende Werte zählen als 0', async () => {
+  const t = hist(boot());
+  t.w.importJSON(file(t, JSON.stringify({ logs: [{ date: '2026-12-10', exercise: 'Rudern', sets: [{ done: true }] }, { date: '2026-12-10', exercise: 'Halten', sets: [{ seconds: 30 }] }] })));
+  await wait(60); t.confirmYes();
+  assert.deepEqual(t.plain(t.S().logs.map(l => [l.type, l.sets[0]])), [['weight', { done: true, weight: 0, reps: 0 }], ['time', { done: false, seconds: 30 }]]);
+  assert.doesNotMatch(t.$('hist').textContent, /undefined/);
 });
