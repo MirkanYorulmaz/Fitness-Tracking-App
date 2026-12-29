@@ -55,7 +55,9 @@ test('Plan ausblenden: letzter sichtbarer bleibt, aktiver wechselt', () => {
 
 test('Plan umbenennen: Leerzeichen entfernt, leerer Name ignoriert', () => {
   const t = boot();
+  t.w.openManage();
   t.w.planName('planA', '  Push  ');
+  assert.match(t.$('msub').textContent, /Push/);
   assert.equal(t.S().plans.planA.name, 'Push');
   t.w.planName('planA', '   ');
   assert.equal(t.S().plans.planA.name, 'Push');

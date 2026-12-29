@@ -725,7 +725,12 @@ function planVis(k,on){
   S.plans[k].visible=on;if(!on&&S.ap===k){S.ap=firstVis();wr(K.A,S.ap)}
   saveP();renderManage();
 }
-function planName(k,v){v=v.trim();if(v)S.plans[k].name=v;saveP();renderManage()}
+// Nur die Texte aktualisieren: Neuzeichnen würde den Knopf entfernen, dessen Antippen die Eingabe gerade beendet
+function planName(k,v){
+  v=v.trim();if(v)S.plans[k].name=v;saveP();
+  const row=$('planl').children[Object.keys(S.plans).indexOf(k)];if(row)row.querySelectorAll('input')[1].value=S.plans[k].name;
+  if(k===S.me)$('msub').textContent='Übungen von „'+S.plans[k].name+'“';
+}
 function addPlan(){
   const k='plan'+Date.now();S.plans[k]={name:'Neuer Plan '+(Object.keys(S.plans).length+1),exercises:[],visible:false};
   S.me=k;saveP();renderManage();toast('Plan angelegt – Haken setzen, um ihn oben anzuzeigen');
