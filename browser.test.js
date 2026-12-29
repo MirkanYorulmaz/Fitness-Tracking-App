@@ -125,6 +125,7 @@ inApp('Browser: JSON-Export lässt sich nach „Alles löschen“ wieder einlese
   await page.getByText('Alles löschen').tap(); await page.locator('#cy').tap();
   assert.deepEqual(await logs(), []);
   await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer });
+  await page.locator('#cy').tap();
   await page.getByText('Einträge importiert').waitFor();
   assert.deepEqual(await logs(), before);
 });

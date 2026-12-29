@@ -55,6 +55,7 @@ test('Neustart: Import mit Plänen und Aufwärmen bleibt vollständig erhalten',
   const t = boot(), input = { files: [new t.w.File([src.w.__blobs[0].parts[0]], 'b.json')], value: 'x' };
   t.w.importJSON({ target: input });
   for (let i = 0; i < 100 && input.value; i++) await new Promise(r => setTimeout(r, 10));
+  t.confirmYes();
   const again = restart(t);
   assert.deepEqual(again.plain(again.S().logs), src.plain(src.S().logs));
   assert.deepEqual(again.plain(again.S().plans), src.plain(src.S().plans));

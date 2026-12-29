@@ -8,6 +8,7 @@ const strip = a => a.map(({ exId, ...l }) => l);
 const importFile = async (t, data) => {
   t.w.FileReader = class { readAsText(f) { this.onload({ target: { result: f } }); } };
   t.w.importJSON({ target: { files: [JSON.stringify(data)], value: '' } });
+  t.confirmYes();
 };
 
 test('Daten der alten Version: kein Eintrag geht verloren, alle bekommen eine ID', () => {

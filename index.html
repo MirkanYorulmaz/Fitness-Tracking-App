@@ -1040,13 +1040,16 @@ function importJSON(ev){
   r.onload=e=>{try{
     const p=JSON.parse(e.target.result);if(!p||!Array.isArray(p.logs))throw 0;
     const logs=validLogs(p.logs),pl=validPlans(p.plans);
-    S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
-    linkAll(p.exercises);
-    if(!hasPlan(S.ap)){S.ap=firstVis();wr(K.A,S.ap)}
-    restoreSettings(p.settings);
-    saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
+    confirmBox('Backup importieren?','Vorhandene Einträge: '+S.logs.length+'. Einträge im Backup: '+logs.length+'. Der Import ersetzt deinen Verlauf und, falls im Backup enthalten, auch Pläne, Profil und Einstellungen.',()=>applyBackup(p,logs,pl));
   }catch(x){toast('Fehler: Ungültige JSON-Datei.',true)}ev.target.value=''};
   r.readAsText(f);
+}
+function applyBackup(p,logs,pl){
+  S.logs=logs;if(Object.keys(pl).length)S.plans=pl;if(p.warmups&&typeof p.warmups==='object')S.warm=p.warmups;
+  linkAll(p.exercises);
+  if(!hasPlan(S.ap)){S.ap=firstVis();wr(K.A,S.ap)}
+  restoreSettings(p.settings);
+  saveL();saveP();saveW();renderPlanBar();fillSelects();history_();render();toast(S.logs.length+' Einträge importiert! 🎉');
 }
 
 // ---------- Start ----------

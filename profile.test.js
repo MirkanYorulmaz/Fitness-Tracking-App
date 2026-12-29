@@ -86,7 +86,7 @@ test('Profil steckt im Backup und wird beim Import übernommen', async () => {
   await t.w.exportJSON(); await t.w.exportTXT();
   const [json, txt] = t.w.__blobs.map(b => b.parts[0]);
   assert.match(txt, /Name: <b>Mira/);
-  const f = boot(), load = d => { f.w.FileReader = class { readAsText(x) { this.onload({ target: { result: x } }); } }; f.w.importJSON({ target: { files: [d] } }); };
+  const f = boot(), load = d => { f.w.FileReader = class { readAsText(x) { this.onload({ target: { result: x } }); } }; f.w.importJSON({ target: { files: [d] } }); f.confirmYes(); };
   load(json);
   assert.deepEqual(f.store(U), { name: '<b>Mira', weight: 70, unit: 'lb' });
   assert.equal(f.$('profBtn').textContent, '<');
