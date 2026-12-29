@@ -372,3 +372,9 @@ test('Eingetippte Werte: das Feld zeigt, was gespeichert wird', () => {
   assert.equal(type(0, '-1'), '0');
   assert.equal(t.S().sets[0].seconds, 0);
 });
+
+test('Satz aus einem Eintrag ohne Haken entfernen: der Eintrag bleibt', () => {
+  const t = boot({ storage: { [K.L]: [log('2026-12-14', 'Beinpresse', [W(50, 10, false), W(55, 10, false)])] } });
+  t.w.openLog(0); t.w.delSet(0);
+  assert.deepEqual(t.store(K.L)[0].sets.map(s => s.weight), [55]);
+});

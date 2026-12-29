@@ -580,8 +580,9 @@ function addSet(){
   S.sets.push(S.et==='time'?{seconds:l?+l.seconds||45:45,done:false}:{weight:l?+l.weight||0:15,reps:l?+l.reps||12:12,done:false});if(S.eid)persist();renderSets();
 }
 function delSet(i){
-  if(S.sets.length<=1)return;S.sets.splice(i,1);
-  if(S.eid){if(S.sets.some(s=>s.done))persist();else dropCurrent()}
+  if(S.sets.length<=1)return;const [d]=S.sets.splice(i,1);
+  // Ohne Haken bleibt ein Eintrag nur, wenn er schon vorher keinen hatte (z. B. importiert)
+  if(S.eid){if(d.done&&!S.sets.some(s=>s.done))dropCurrent();else persist()}
   renderSets();
 }
 function persist(){
