@@ -12,7 +12,7 @@ test('Neustart: Reihenfolge und Entfernen im Plan bleiben', () => {
   const t = boot();
   t.w.openManage(); t.w.mv(0, 1);
   assert.deepEqual(names(restart(t)).slice(0, 2), ['Brustpresse', 'Beinpresse']);
-  t.w.rm(0);
+  t.w.rm(0); t.confirmYes();
   const a = names(restart(t));
   assert.equal(a.length, 7);
   assert.equal(a.includes('Brustpresse'), false);

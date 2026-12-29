@@ -92,7 +92,7 @@ test('Muskelgruppen: Voreinstellung, Auswahl, Gliederung und Sortierung', () => 
 
 test('aus dem Plan entfernte Übungen bleiben bearbeitbar und kommen mit Verlauf zurück', () => {
   const t = boot(), id = ex(t, 'Facepulls').id;
-  t.w.openManage(); t.w.rm(6);
+  t.w.openManage(); t.w.rm(6); t.confirmYes();
   assert.match(t.$('restl').textContent, /Nur im Verlauf.*Facepulls/s);
   t.$('restl').querySelector('button').click();
   t.$('addGroup').value = 'Arme'; t.w.addEx();

@@ -740,7 +740,12 @@ function delPlan(k){
   });
 }
 function mv(i,d){const a=S.plans[S.me].exercises,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];saveP();renderManage()}
-function rm(i){S.plans[S.me].exercises.splice(i,1);saveP();renderManage()}
+function rm(i){
+  const pl=S.plans[S.me],e=pl.exercises[i];
+  confirmBox('"'+e.name+'" entfernen?','Die Übung wird aus '+pl.name+' entfernt. '+(S.logs.some(l=>l.exId===e.id)?'Gespeicherte Werte im Verlauf bleiben erhalten.':Object.values(S.plans).some(p=>p!==pl&&p.exercises.includes(e))?'In anderen Plänen bleibt sie erhalten.':'Sie hat keine Einträge, deshalb gehen auch Stufen und Muskelgruppe verloren.'),()=>{
+    pl.exercises=pl.exercises.filter(x=>x!==e);saveP();renderManage();
+  });
+}
 
 // ---------- Fortschritt ----------
 const TF=[['4w','4 Wo.',28],['3m','3 Mon.',90],['6m','6 Mon.',183],['all','Alle',0]];
