@@ -324,3 +324,15 @@ test('JSON-Import: fehlende Werte zählen als 0', async () => {
   assert.deepEqual(t.plain(t.S().logs.map(l => [l.type, l.sets[0]])), [['weight', { done: true, weight: 0, reps: 0 }], ['time', { done: false, seconds: 30 }]]);
   assert.doesNotMatch(t.$('hist').textContent, /undefined/);
 });
+
+test('Verlauf zeigt zuerst 50 Trainingstage und lädt ältere nach', () => {
+  const t = boot();
+  t.S().logs = Array.from({ length: 60 }, (_, i) => log(t.call('addDays', '2026-12-14', -i), 'Rudern', [W(30, 10)]));
+  hist(t);
+  assert.equal(t.$('hist').querySelectorAll('.card').length, 50);
+  const more = t.$('hist').lastElementChild;
+  assert.match(more.textContent, /Ältere Trainingstage anzeigen \(10\)/);
+  more.click();
+  assert.equal(t.$('hist').querySelectorAll('.card').length, 60);
+  assert.equal(t.$('hist').querySelectorAll('.card + button').length, 0);
+});

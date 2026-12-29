@@ -989,14 +989,18 @@ function freq(){
 }
 
 // ---------- Verlauf & Backup ----------
+// Zuerst nur die neuesten Trainingstage zeichnen, ältere auf Wunsch
+const HDAYS=50;let histN=HDAYS;
+function moreHist(){histN+=HDAYS;history_()}
 function history_(){
   const f=$('hf').value||'ALL',by={};
   S.logs.filter(l=>f==='ALL'||l.exercise===f).sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
-  const ds=Object.keys(by);
+  const all=Object.keys(by),ds=all.slice(0,histN);
   $('hist').innerHTML=ds.length?ds.map(d=>`<div class="card rounded-2xl p-3.5 space-y-2">
     <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-emerald-400">${dde(d)}</span>${S.warm[d]?'<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">✓ Aufwärmen</span>':''}</div>
     ${by[d].map(l=>`<div class="flex items-start justify-between gap-2 border-t border-slate-800 pt-2"><div class="min-w-0"><p class="text-sm font-bold">${esc(l.exercise)}</p><p class="text-xs text-slate-400">${esc(sum(l))}</p>${l.note?`<p class="text-[11px] text-amber-300 mt-0.5">📝 ${esc(l.note)}</p>`:''}</div>
       <button onclick="delLog('${l.id}')" class="text-slate-500 text-sm px-1">🗑</button></div>`).join('')}</div>`).join('')
+    +(all.length>ds.length?`<button onclick="moreHist()" class="w-full py-3.5 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs font-semibold">Ältere Trainingstage anzeigen (${all.length-ds.length})</button>`:'')
     :'<p class="text-center text-xs text-slate-500 py-8">Noch keine Einträge.</p>';
 }
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
