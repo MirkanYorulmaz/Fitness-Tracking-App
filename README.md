@@ -71,7 +71,7 @@ Notifications and saving to the device folders still need a check on a real phon
 | `index.html` | the whole app (HTML, CSS, JavaScript) |
 | `tailwind.css` | generated stylesheet, rebuild with `npm run css` after changing classes |
 | `tailwind.src.css` | Tailwind input file |
-| `chart.umd.min.js` | Chart.js, bundled locally |
+| `chart.umd.min.js` | Chart.js, bundled locally; after updating `chart.js` in `package.json`, run `npm run chart` |
 | `assets/` | app icon, turned into all Android sizes during the build |
 | `capacitor.config.json` | Capacitor configuration |
 | `package.json` | dependencies for the Android build and the tests |

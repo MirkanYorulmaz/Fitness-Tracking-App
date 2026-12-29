@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "css": "tailwindcss --content index.html -i tailwind.src.css -o tailwind.css --minify",
+    "chart": "cp node_modules/chart.js/dist/chart.umd.min.js .",
     "test": "TZ=UTC node --test --test-concurrency=1 *.test.js",
     "cov": "rm -rf .coverage coverage && TZ=UTC node --test --test-concurrency=1 *.test.js && node report.js"
   },
@@ -18,6 +19,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
+    "chart.js": "4.6.4",
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-instrument": "^6.0.3",
     "istanbul-lib-report": "^3.0.1",
