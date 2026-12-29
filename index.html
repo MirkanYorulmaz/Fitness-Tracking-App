@@ -251,7 +251,15 @@ const lc=s=>String(s||'').toLowerCase();
 let S={prof:{name:'',weight:0,unit:'kg'},ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
 
 function rd(k,fb){try{const v=localStorage.getItem(k);return v===null?fb:JSON.parse(v)}catch(e){return fb}}
-function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+// Schlägt das Speichern fehl, erscheint ein Fehler; Erfolgsmeldungen derselben Aktion entfallen
+let wrFail=false;
+const WRERR='Nicht gespeichert! Der Speicher ist voll oder gesperrt. Bitte ein Backup exportieren.';
+function wr(k,v){
+  try{localStorage.setItem(k,JSON.stringify(v))}catch(e){
+    if(!wrFail){wrFail=true;setTimeout(()=>{wrFail=false},0)}
+    if(![...$('toasts').children].some(t=>t.textContent===WRERR))toast(WRERR,true);
+  }
+}
 const saveL=()=>wr(K.L,S.logs),saveP=()=>{wr(K.P,S.plans);saveX()},saveW=()=>wr(K.W,S.warm);
 
 // Nur eigene Schlüssel zählen, sonst gälte z. B. "constructor" als Plan
@@ -335,6 +343,7 @@ function load(){
 }
 
 function toast(m,err){
+  if(wrFail&&!err)return;
   const t=document.createElement('div');
   t.className='border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-center transition-all duration-300 '+(err?'bg-rose-600 text-white border-rose-400/30':'bg-slate-800 text-emerald-300 border-emerald-500/40');
   t.textContent=m;$('toasts').appendChild(t);

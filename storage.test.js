@@ -66,3 +66,16 @@ test('kaputte Diagramm-Karten fallen auf Standard zurück', () => {
   t.w.tab('analytics');
   assert.deepEqual(t.plain(t.S().cards.map(c => c.kind)), ['chart', 'freq']);
 });
+
+test('Schreibfehler werden gemeldet, ohne gleichzeitig Erfolg zu melden', () => {
+  const t = boot();
+  const set = t.w.Storage.prototype.setItem;
+  t.w.Storage.prototype.setItem = () => { throw new Error('quota'); };
+  t.w.openLog(0); t.w.allDone(); t.w.saveEntry(false);
+  assert.equal(t.toasts().length, 1);
+  assert.match(t.toasts()[0], /^Nicht gespeichert!/);
+  t.w.Storage.prototype.setItem = set;
+  t.T.runTimeouts();                                       // nächste Aktion meldet wieder normal
+  t.w.openLog(0); t.w.saveEntry(false);
+  assert.match(t.toasts().at(-1), /gespeichert! ✓/);
+});
