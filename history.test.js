@@ -305,3 +305,14 @@ test('Backup: doppelte Diagramm-IDs und ungültiger Standardzeitraum werden korr
   check(t);
   check(boot({ storage: { fittrack_cards_v1: cards, fittrack_defaults_v1: defaults } })); // schon beschädigt gespeichert
 });
+
+test('Doppelte Eintrags-IDs: Löschen entfernt nur einen Eintrag', async () => {
+  const two = ['Rudern', 'Latzug'].map(n => ({ ...log('2026-12-10', n, [W(30, 10)]), id: 'gleich' }));
+  const t = boot();
+  t.w.importJSON(file(t, JSON.stringify({ logs: two })));
+  await wait(60); t.confirmYes();
+  for (const a of [t, boot({ storage: { [K.L]: two } })]) {
+    a.w.delLog('gleich'); a.confirmYes();
+    assert.deepEqual(a.store(K.L).map(l => l.exercise), ['Latzug']);
+  }
+});

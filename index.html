@@ -341,7 +341,8 @@ function load(){
   const p=rd(K.P,null),own={};if(!p||typeof p!=='object')rescue(K.P);
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
   if(Object.keys(own).length)S.plans=own;else saveP();
-  const x=rd(K.X,null),old=!Array.isArray(x)||S.logs.some(l=>!l.exId);
+  const n=new Set(S.logs.map(l=>l.id)).size;if(n<S.logs.length)S.logs=uniqIds(S.logs,'log_');
+  const x=rd(K.X,null),old=!Array.isArray(x)||n<S.logs.length||S.logs.some(l=>!l.exId);
   linkAll(x);if(old){saveL();saveP()}
   S.warm=rd(K.W,{})||{};
   const a=rd(K.A,'planA');S.ap=hasPlan(a)?a:firstVis();
@@ -1045,10 +1046,10 @@ function validSet(s){
 }
 // Prüft alle Einträge eines Backups, bevor etwas gespeichert wird
 function validLogs(a){
-  return a.map((l,i)=>{
+  return uniqIds(a.map((l,i)=>{
     if(!l||typeof l.exercise!=='string'||!l.exercise.trim()||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||isNaN(new Date(l.date+'T12:00:00')))throw 0;
     return {...l,id:typeof l.id==='string'&&/^[\w-]+$/.test(l.id)?l.id:'log_'+Date.now()+'_'+i,sets:Array.isArray(l.sets)?l.sets.filter(s=>s&&typeof s==='object').map(validSet):[]};
-  });
+  }),'log_');
 }
 // Einstellungen aus einem Backup übernehmen; ältere Backups enthalten keine
 function restoreSettings(o){
