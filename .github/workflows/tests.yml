@@ -1,11 +1,15 @@
 name: Tests
+# Auf main laufen die Tests über build-apk.yml.
 on:
-  push:
   pull_request:
   workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
+# Eigener Name, weil build-apk.yml diesen Workflow auf main mit seinem eigenen aufruft
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   test:
     runs-on: ubuntu-latest
