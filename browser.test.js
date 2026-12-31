@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright-core');
 const { boot, log, W } = require('./harness');
 const URL_ = 'http://localhost/';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 const NOW = new Date('2026-12-14T10:00:00Z');
 const fixtures = () => { const t = boot(); return t.plain(t.S().logs).map(({ exId, ...l }) => l); };
 
@@ -27,7 +27,7 @@ const inApp = (name, fn, o = {}) => test(name, async t => {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await ctx.route('**/*', r => {
-      const u = new URL(r.request().url()), f = path.join(__dirname, u.pathname === '/' ? 'index.html' : path.basename(u.pathname));
+      const u = new URL(r.request().url()), f = path.join(__dirname, u.pathname === '/' ? 'index.html' : path.normalize(u.pathname));
       if (u.pathname === '/favicon.ico') return r.fulfill({ status: 204 });
       return u.origin + '/' === URL_ && fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] }) : r.abort();
     });
@@ -41,7 +41,7 @@ const inApp = (name, fn, o = {}) => test(name, async t => {
 // Elemente, die seitlich aus dem Bildschirm ragen (absichtlich scrollbare Leisten ausgenommen)
 const overflow = page => page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => {
   const r = e.getBoundingClientRect();
-  return r.width && r.height && !e.closest('#planbar') && (r.left < -1 || r.right > innerWidth + 1);
+  return r.width && r.height && !e.closest('#planbar, #sets, .wheel, #next svg') && (r.left < -1 || r.right > innerWidth + 1);
 }).map(e => e.tagName + '#' + e.id + ' ' + e.textContent.trim().slice(0, 30)));
 
 inApp('Browser: Kalender steht in sieben Spalten unter dem richtigen Wochentag', async page => {
@@ -53,12 +53,12 @@ inApp('Browser: Kalender steht in sieben Spalten unter dem richtigen Wochentag',
     for (const d of days) assert.ok(Math.abs(at(d).x - at(head).x) < 1, d + '. steht nicht unter ' + head);
   assert.ok(at('7').y > at('6').y);
   await page.locator('#calendarGrid button', { hasText: /^3$/ }).tap();
-  assert.equal(await page.locator('#hdate').textContent(), '03.12.2026');
+  assert.equal(await page.locator('#hdate').textContent(), '3. Dezember');
 });
 
 inApp('Browser: Seiten und Fenster passen auf ein schmales Handy', async page => {
-  const views = [["tab('training')"], ["tab('analytics')"], ["tab('history')"],
-    ["tab('training');openLog(0)", '#logm'], ["openLog(7)", '#logm'], ["openCalendar()", '#calendarModal'], ["openAdd()", '#addm'], ["openEdit('Beinpresse')", '#addm'],
+  const views = [["tab('training')"], ["tab('analytics')"], ["tab('history')"], ["tab('look')"],
+    ["tab('training');openLog(0)", '#logm'], ["openLog(7)", '#logm'], ["openLog(0);openPad(0)", '#logm'], ["S.look.input='rad';openLog(0)", '#logm'], ["S.look.input='tasten';openLog(0);setv(0,'weight','1102.25')", '#logm'], ["openCalendar()", '#calendarModal'], ["openAdd()", '#addm'], ["openEdit('Beinpresse')", '#addm'],
     ["openProf()", '#profm'], ["openManage()", '#manm'], ["tab('analytics');openOrder()", '#orderm'], ["openSet(S.cards[0].id)", '#setm'], ["clearAll()", '#conf']];
   for (const [code, modal] of views) {
     await page.evaluate(code);
@@ -71,7 +71,7 @@ inApp('Browser: Seiten und Fenster passen auf ein schmales Handy', async page =>
 });
 
 inApp('Browser: letzte Einträge jeder Seite sind nicht von der unteren Leiste verdeckt', async page => {
-  for (const [tab, last] of [['training', '#tab-training > button'], ['analytics', '#tab-analytics > p'], ['history', '#hist > :last-child']]) {
+  for (const [tab, last] of [['training', '#tab-training .dash'], ['analytics', '#tab-analytics > p'], ['history', '#backup']]) {
     await page.locator('#nav-' + tab).tap();
     // zwei Bilder warten: die App stellt beim Wechsel selbst noch die Scrollposition her
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo(0, document.documentElement.scrollHeight); r(); }))));
@@ -81,25 +81,47 @@ inApp('Browser: letzte Einträge jeder Seite sind nicht von der unteren Leiste v
 });
 
 inApp('Browser: Training per Berührung erfassen, übersteht das Neuladen', async page => {
-  await page.locator('#list > div').first().tap();
-  await page.locator('#sets input').first().fill('47.5');
-  await page.locator('#mtitle').tap();                   // Eingabe abschließen
-  await page.locator('#sets button', { hasText: 'OK' }).first().tap();
-  await page.locator('#logm button', { hasText: /^Speichern$/ }).tap();
+  const key = k => page.locator('#entry').getByRole('button', { name: k, exact: true }).tap();
+  await page.locator('#next').tap();
+  await page.getByLabel('kg eintippen').tap();
+  for (const k of ['4', '7', 'Komma', '5']) await key(k);
+  await page.locator('#entry button', { hasText: 'Wiederholungen' }).tap(); await key('9');
+  await page.locator('#fin').tap();
+  assert.deepEqual(await page.evaluate(() => S.logs.at(-1).sets[0]), { weight: 47.5, reps: 9, done: true });
+  await page.getByLabel('kg erhöhen').tap();             // Satz 2: 53 → 61
+  assert.match(await page.locator('#sets').textContent(), /61 × 12/);
+  await page.getByLabel('Zurück').tap();
   await page.reload();
-  assert.match(await page.locator('#list > div').first().textContent(), /47\.5kg.*2 offen/);
+  assert.match(await page.locator('#list > div').first().textContent(), /1 von 3 Sätzen/);
 });
 
-inApp('Browser: „OK“ direkt nach dem Eintippen eines Gewichts hakt den Satz ab', async page => {
-  await page.locator('#list > div').first().tap();
-  await page.locator('#sets input').first().fill('47.5');
-  await page.locator('#sets button', { hasText: 'OK' }).first().tap();
-  assert.deepEqual(await page.evaluate(() => S.sets[0]), { weight: 47.5, reps: 12, done: true });
-  // ebenso nach Wiederholungen und beim Plus-Knopf, auch bei schon gespeichertem Eintrag
-  await page.locator('#sets > div').nth(1).locator('input').nth(1).fill('9');
-  await page.locator('#sets > div').nth(1).locator('button', { hasText: '+' }).nth(1).tap();
-  assert.equal(await page.evaluate(() => S.sets[1].reps), 10);
-  assert.equal(await page.locator('#sets > div').nth(1).locator('input').nth(1).inputValue(), '10');
+inApp('Browser: Schieberad rastet ein und erreicht den ersten und letzten Wert', async page => {
+  await page.evaluate("setLook({input:'rad'});openLog(0)");
+  const w = page.locator('#wh_weight'), at = () => page.evaluate(() => S.sets[0].weight);
+  const centered = () => w.evaluate(e => { const r = e.getBoundingClientRect(), b = e.querySelector('.on').getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - r.left - r.width / 2) < 1; });
+  assert.ok(await centered()); assert.equal(await at(), 45);
+  await w.evaluate(e => { e.scrollLeft += 110; });
+  await page.waitForFunction(() => S.sets[0].weight === 53);
+  await w.evaluate(e => { e.scrollLeft = 1e6; }); await page.waitForFunction(() => S.sets[0].weight === 245);
+  assert.ok(await centered());
+  await w.evaluate(e => { e.scrollLeft = 0; }); await page.waitForFunction(() => S.sets[0].weight === 5);
+  assert.ok(await centered());
+  assert.match(await page.locator('#sets').textContent(), /^Satz 15 × 12/);
+});
+
+inApp('Browser: Theme färbt die Seite um, Schrift ist geladen', async page => {
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  assert.equal(await bg(), 'rgb(11, 17, 32)');
+  await page.locator('#profBtn').tap(); await page.getByText('Salbei').tap();
+  assert.equal(await bg(), 'rgb(219, 230, 209)');
+  await page.reload();
+  assert.equal(await bg(), 'rgb(219, 230, 209)');
+  assert.ok(await page.evaluate(async () => (await document.fonts.load('700 16px Barlow')).length && (await document.fonts.load('700 16px "Barlow Semi Condensed"')).length));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.evaluate('setLook({auto:true})');
+  assert.equal(await bg(), 'rgb(241, 241, 238)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).backgroundColor === 'rgb(11, 17, 32)');
 });
 
 inApp('Browser: Diagramm wird mit Chart.js wirklich gezeichnet', async page => {
@@ -107,7 +129,7 @@ inApp('Browser: Diagramm wird mit Chart.js wirklich gezeichnet', async page => {
   const r = await page.evaluate(async () => {
     const ch = Object.values(CH)[0]; ch.update('none'); ch.draw(); // sofort zeichnen, nicht erst im nächsten Bild
     const c = ch.canvas, px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    let line = 0; for (let i = 0; i < px.length; i += 4) if (px[i] === 16 && px[i + 1] === 185 && px[i + 2] === 129 && px[i + 3] === 255) line++;
+    let line = 0; for (let i = 0; i < px.length; i += 4) if (px[i] === 52 && px[i + 1] === 211 && px[i + 2] === 153 && px[i + 3] === 255) line++;
     const m = ch.getDatasetMeta(0).data.map(p => p.y);
     return { line, points: m.length, rising: m.at(-1) < m[0], w: c.clientWidth };
   });
@@ -119,7 +141,7 @@ inApp('Browser: Diagramm wird mit Chart.js wirklich gezeichnet', async page => {
 inApp('Browser: JSON-Export lässt sich nach „Alles löschen“ wieder einlesen', async page => {
   await page.locator('#nav-history').tap();
   const logs = () => page.evaluate(() => JSON.parse(localStorage.getItem('fittrack_logs_v1'))), before = await logs();
-  const [d] = await Promise.all([page.waitForEvent('download'), page.getByText('JSON Export').tap()]);
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByText('Backup speichern').tap()]);
   assert.equal(d.suggestedFilename(), 'workout-backup-2026-12-14.json');
   const buffer = fs.readFileSync(await d.path());
   await page.getByText('Alles löschen').tap(); await page.locator('#cy').tap();

@@ -86,7 +86,7 @@ test('Kennzahlen: Rekord, Entwicklung, Einheiten', () => {
   assert.match(k, /85 kg/); assert.match(k, /\+8 kg/); assert.match(k, /2/);
   const down = openTab(boot({ storage: withCards([bp('2026-12-01', [W(85, 12)]), bp('2026-12-08', [W(77, 12)])]) }));
   assert.match(down.$('kp_c1').textContent, /-8 kg/);
-  assert.match(down.$('kp_c1').innerHTML, /text-rose-400/);
+  assert.match(down.$('kp_c1').innerHTML, /text-bad/);
   const flat = openTab(boot({ storage: withCards([bp('2026-12-01', [W(77, 12)]), bp('2026-12-08', [W(77, 12)])]) }));
   assert.match(flat.$('kp_c1').textContent, /Entwicklung0 kg/);
   const none = openTab(boot({ storage: withCards([]) }));
@@ -293,10 +293,10 @@ test('Frequenz: Monat, Durchschnitt, Serie, Raster', () => {
   assert.match(first.textContent, /Diese Wo\./);
   const circles = first.querySelectorAll('.rounded-full');
   assert.equal(circles.length, 7);
-  assert.match(circles[0].className, /bg-emerald-500/);   // Montag 14.12. trainiert
+  assert.match(circles[0].className, /bg-ac/);   // Montag 14.12. trainiert
   assert.match(circles[0].className, /ring-2/);           // heute
   assert.match(circles[1].className, /opacity-30/);       // Zukunft
-  assert.match(circles[1].className, /bg-slate-800/);
+  assert.match(circles[1].className, /bg-soft/);
 });
 
 test('Frequenz: Serie bricht nicht in der laufenden Woche ab', () => {

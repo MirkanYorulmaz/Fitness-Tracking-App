@@ -40,12 +40,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: mkdir -p www && cp index.html tailwind.css chart.umd.min.js www/
+      - run: mkdir -p www && cp -r index.html tailwind.css chart.umd.min.js fonts www/
       - run: npm ci
       - run: npx cap add android
       - run: npx cap sync android
       - name: App-Icon einbinden
-        run: npx capacitor-assets generate --android --splashBackgroundColor '#090d16' --splashBackgroundColorDark '#090d16'
+        run: npx capacitor-assets generate --android --splashBackgroundColor '#0b1120' --splashBackgroundColorDark '#0b1120'
       - name: Vibration erlauben
         run: |
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>|' android/app/src/main/AndroidManifest.xml

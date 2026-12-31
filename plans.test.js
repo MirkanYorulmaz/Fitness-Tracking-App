@@ -6,8 +6,8 @@ test('Planleiste zeigt sichtbare Pläne, aktiver ist markiert', () => {
   const t = boot();
   const b = [...t.$('planbar').children];
   assert.deepEqual(b.map(x => x.textContent), ['Plan A (Standard)', 'Plan B (Variante)']);
-  assert.match(b[0].className, /bg-emerald-500/);
-  assert.doesNotMatch(b[1].className, /bg-emerald-500/);
+  assert.match(b[0].className, /border-ac/);
+  assert.doesNotMatch(b[1].className, /border-ac/);
 });
 
 test('Plan wechseln lädt dessen Übungen und merkt sich die Wahl', () => {
@@ -15,7 +15,7 @@ test('Plan wechseln lädt dessen Übungen und merkt sich die Wahl', () => {
   t.$('planbar').children[1].click();
   assert.ok(names(t).includes('Kurzhantel rudern'));
   assert.equal(t.store('fittrack_active_plan_v1'), 'planB');
-  assert.match(t.$('planbar').children[1].className, /bg-emerald-500/);
+  assert.match(t.$('planbar').children[1].className, /border-ac/);
 });
 
 test('neuer Plan ist hinterlegt, bis man ihn sichtbar macht', () => {

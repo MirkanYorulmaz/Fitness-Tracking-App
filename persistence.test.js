@@ -34,7 +34,7 @@ test('Neustart: zurückgesetzte und abgewählte Übungen bleiben offen', () => {
   t.w.openLog(2); t.w.allNone(); t.w.closeLog();
   const again = restart(t);
   assert.deepEqual(again.plain(again.S().logs.map(l => l.date)), ['2026-12-10']);
-  assert.equal(again.$('ptext').textContent, '0 / 8 erledigt');
+  assert.equal(again.$('ptext').textContent, '0 von 8 geschafft');
 });
 
 test('Neustart: „Alles löschen“ entfernt auch die Aufwärm-Haken', () => {
@@ -84,7 +84,7 @@ test('Nachgetragene Einträge stehen im Verlauf, im TXT-Export und im Diagramm n
     t.w.openLog(3); t.w.setv(0, 'weight', kg); t.w.allDone(); t.w.closeLog();
   }
   t.w.tab('history');
-  assert.deepEqual([...t.$('hist').children].map(c => c.querySelector('span').textContent), ['14.12.2026', '10.12.2026', '05.12.2026']);
+  assert.deepEqual([...t.$('hist').children].map(c => c.querySelector('h2').textContent), ['Heute', 'Donnerstag, 10. Dezember', 'Samstag, 5. Dezember']);
   await t.w.exportTXT();
   assert.deepEqual(t.w.__blobs.at(-1).parts[0].match(/=== \S+/g), ['=== 14.12.2026', '=== 10.12.2026', '=== 05.12.2026']);
   t.w.tab('analytics');

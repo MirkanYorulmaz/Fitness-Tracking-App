@@ -50,10 +50,10 @@ test('Speichern findet einen vorhandenen Eintrag auch ohne bekannte ID', () => {
   assert.equal(t.S().logs.filter(l => l.date === '2026-12-14' && l.exercise === 'Beinpresse').length, 1);
 });
 
-test('doppelte Einträge am selben Tag: Hinweis nennt die Vorlage', () => {
+test('doppelte Einträge am selben Tag: zählt nicht als letztes Mal', () => {
   const t = boot({ storage: { [K.L]: [log('2026-12-14', 'Beinpresse', [W(50, 10)]), { ...log('2026-12-14', 'Beinpresse', [W(60, 10)]), id: 'zweiter' }] } });
   t.w.openLog(0);
-  assert.match(t.$('mhint').textContent, /Vorlage vom 14\.12\.2026/);
+  assert.match(t.$('mhint').textContent, /Erster Eintrag/);
 });
 
 test('Hinzufügen ohne vorher geöffnetes Fenster nutzt den aktiven Plan', () => {

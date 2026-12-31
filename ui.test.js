@@ -7,8 +7,8 @@ test('Hinweise erscheinen und verschwinden wieder', () => {
   t.w.toast('Hallo');
   t.w.toast('Fehler!', true);
   const [ok, err] = [...t.$('toasts').children];
-  assert.match(ok.className, /text-emerald-300/);
-  assert.match(err.className, /bg-rose-600/);
+  assert.match(ok.className, /bg-ink/);
+  assert.match(err.className, /bg-err/);
   assert.deepEqual(t.toasts(), ['Hallo', 'Fehler!']);
   t.T.runTimeouts();
   assert.equal(t.$('toasts').children.length, 0);
@@ -109,16 +109,26 @@ test('Timer-Ende ohne Vibration auf dem Gerät', () => {
   assert.equal(t.app.tLeft, 30);
 });
 
-test('Timer-Buttons in der Kopfzeile', () => {
-  const t = boot();
-  const btns = [...t.d.querySelectorAll('header button')];
-  btns.find(b => b.textContent === '2m').click();
+test('Pausenleiste: nur während der Pause sichtbar, andere Länge und Stopp', () => {
+  const t = boot(), on = () => t.d.body.classList.contains('rest');
+  const btn = x => [...t.$('rest').querySelectorAll('button')].find(b => b.textContent === x);
+  assert.equal(on(), false);
+  t.w.startT(90);
+  assert.equal(on(), true);
+  btn('2 min').click();                                  // läuft mit der neuen Länge weiter
   assert.equal(t.$('ttext').textContent, '02:00');
-  btns.find(b => b.textContent === '90s').click();
-  assert.equal(t.$('ttext').textContent, '01:30');
-  btns.find(b => b.textContent === '60s').click();
-  btns.find(b => b.textContent === '↺').click();
-  assert.equal(t.$('ttext').textContent, '01:00');
+  assert.equal(t.T.intervals().length, 1);
+  assert.equal(t.store(K.T), 120);
+  t.w.toggleTimer();
+  assert.equal(t.$('rlabel').textContent, 'Angehalten');
+  t.w.toggleTimer(); t.advance(30); t.T.fire(t.T.intervals()[0][0]);
+  assert.equal(t.$('rfill').style.width, '75%');
+  t.w.toggleTimer();
+  assert.equal(on(), true);                              // angehalten bleibt sie stehen
+  btn('Stopp').click();
+  assert.equal(on(), false);
+  t.w.startT(1); t.advance(1); t.T.fire(t.T.intervals()[0][0]);
+  assert.equal(on(), false);
 });
 
 test('Tabs: nur der gewählte ist sichtbar, Navigation hebt ihn hervor', () => {
@@ -127,8 +137,8 @@ test('Tabs: nur der gewählte ist sichtbar, Navigation hebt ihn hervor', () => {
   assert.deepEqual(vis(), ['training']);
   t.$('nav-analytics').click();
   assert.deepEqual(vis(), ['analytics']);
-  assert.match(t.$('nav-analytics').className, /text-emerald-400/);
-  assert.match(t.$('nav-training').className, /text-slate-400/);
+  assert.equal(t.$('nav-analytics').getAttribute('aria-current'), 'page');
+  assert.equal(t.$('nav-training').getAttribute('aria-current'), null);
   t.$('nav-history').click();
   assert.deepEqual(vis(), ['history']);
   t.$('nav-training').click();
@@ -163,7 +173,7 @@ test('Das Neuzeichnen der Fortschrittsseite lässt die Scrollposition stehen', (
 test('Start ohne Fehler und ohne ungefangene Ausnahmen in Handlern', () => {
   const t = boot();
   ['nav-analytics', 'nav-history', 'nav-training'].forEach(id => t.$(id).click());
-  t.d.querySelectorAll('header button, #planbar button').forEach(b => b.click());
+  t.d.querySelectorAll('#rest button, #week button, #planbar button').forEach(b => b.click());
   t.w.openManage(); t.w.closeManage(); t.w.openOrder(); t.w.closeOrder();
   assert.deepEqual(t.errors, []);
 });
@@ -196,5 +206,8 @@ test('Zurück-Taste schließt das oberste Fenster, sonst geht die App in den Hin
     t.x(code); assert.equal(open().length, 1, code);
     back(); assert.deepEqual(open(), [], code);
   }
+  t.w.tab('look'); back(); assert.equal(t.app.curTab, 'training');
+  t.w.openLog(0); t.w.openPad(0); back(); assert.deepEqual(open(), ['logm']); assert.equal(t.S().pad, false); // erst der Ziffernblock
+  back(); assert.equal(min, 0);
   back(); assert.equal(min, 1);
 });
