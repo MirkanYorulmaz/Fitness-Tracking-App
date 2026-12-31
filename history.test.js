@@ -15,13 +15,13 @@ test('Verlauf: nach Datum gruppiert, neueste zuerst, mit Notiz und Aufwärmen', 
   const t = hist(boot({ storage: { [K.L]: logs(), [K.W]: { '2026-12-14': true } } }));
   const cards = [...t.$('hist').children];
   assert.equal(cards.length, 2);
-  assert.match(cards[0].textContent, /14\.12\.2026/);
-  assert.match(cards[0].textContent, /✓ Aufwärmen/);
-  assert.match(cards[0].textContent, /25kg → 30kg \(12\/10 Wdh\)/);
+  assert.match(cards[0].textContent, /Heute/);
+  assert.match(cards[0].textContent, /Aufgewärmt/);
+  assert.match(cards[0].textContent, /25 · 30 kg12 \/ 10 Wdh\./);
   assert.match(cards[0].textContent, /neue <Ausführung>/);
   assert.equal(cards[0].querySelector('Ausführung'), null);              // Notiz wird maskiert
-  assert.match(cards[1].textContent, /50s · 45s/);
-  assert.doesNotMatch(cards[1].textContent, /Aufwärmen/);
+  assert.match(cards[1].textContent, /50 · 45 s/);
+  assert.doesNotMatch(cards[1].textContent, /Aufgewärmt/);
 });
 
 test('Verlauf: Filter nach Übung und leerer Zustand', () => {

@@ -1,232 +1,261 @@
 <!DOCTYPE html>
-<html lang="de" class="dark">
+<html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FitTrack Pro – Dein Workout-Log</title>
-<meta name="claude:search" content="Mobiles Workout-Log auf Deutsch: Übungen pro Trainingsplan abhaken, Sätze mit Gewicht und Wiederholungen erfassen, Pausentimer nutzen, Fortschritt im Diagramm verfolgen und Verlauf als JSON oder TXT sichern. Dunkles Design, ähnlich einer Gym-Tracker-App.">
-<meta name="theme-color" content="#090d16">
+<meta name="claude:search" content="Mobiles Workout-Log auf Deutsch: Übungen pro Trainingsplan abhaken, Sätze mit Gewicht und Wiederholungen erfassen, Pausentimer nutzen, Fortschritt im Diagramm verfolgen und Verlauf als JSON oder TXT sichern. Fünf Farbthemen und drei Arten der Eingabe, ähnlich einer Gym-Tracker-App.">
+<meta name="theme-color" content="#0b1120">
 <link rel="stylesheet" href="tailwind.css">
 <script src="chart.umd.min.js"></script>
 <style>
-:root{box-sizing:border-box;color-scheme:dark;padding-bottom:env(safe-area-inset-bottom,0px)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-header{padding-top:calc(.75rem + env(safe-area-inset-top,0px))!important}
-#logm>div,#calendarModal>div{padding-bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))}
-body{background:#090d16;color:#f8fafc;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
-input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-input[type=number]{-moz-appearance:textfield}
-.card{background:rgba(22,32,50,.85);border:1px solid rgba(255,255,255,.08)}
-.b{background:#1e293b;border-radius:.75rem;font-weight:700;color:#e2e8f0}
-.b:active{transform:scale(.92)}
-.inp{background:#0f172a;border:1px solid #334155;border-radius:.75rem;text-align:center;font-weight:800;color:#fff}
+@font-face{font-family:Barlow;font-weight:400;src:url(fonts/barlow-400.woff2)}
+@font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-500.woff2)}
+@font-face{font-family:Barlow;font-weight:600;src:url(fonts/barlow-600.woff2)}
+@font-face{font-family:Barlow;font-weight:700 800;src:url(fonts/barlow-700.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;src:url(fonts/barlow-semi-condensed-700.woff2)}
+:root{--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+html{background:var(--bg,#0b1120)}
+body{color:var(--ink);font-family:Barlow,system-ui,sans-serif;font-size:16px;line-height:1.35;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+main{padding:calc(1.25rem + var(--top)) 1rem calc(6.25rem + var(--bot))}
+body.rest main{padding-bottom:calc(10.5rem + var(--bot))}
+nav{padding-bottom:var(--bot)}
+#calendarModal>div{padding-bottom:calc(1.25rem + var(--bot))}
+#logm>div{padding:calc(.75rem + var(--top)) 1rem calc(1rem + var(--bot))}
+/* Pausenleiste: über der Navigation, im Satz-Fenster ganz unten */
+#rest{display:none;bottom:calc(4.75rem + var(--bot))}
+body.rest #rest{display:block}
+body.logopen #rest{z-index:55;bottom:0;padding-bottom:var(--bot)}
+body.rest #logm>div{padding-bottom:calc(5rem + var(--bot))}
+.card{background:var(--card);border-radius:var(--r)}
+.b{background:var(--soft);border-radius:var(--r2);font-weight:600;color:var(--ink)}
+.b:active{transform:scale(.94)}
+.dash{width:100%;min-height:3.25rem;border:2px dashed var(--line);border-radius:var(--r);font-weight:600}
+.dot{width:2rem;height:2rem;flex:none;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.dot.on,.dot:checked{background:var(--ac);border-color:var(--ac);color:var(--on)}
+input.dot{appearance:none;margin:0}
+input.dot:checked::after{content:"";width:1rem;height:1rem;background:var(--on);clip-path:polygon(12% 48%,40% 74%,88% 16%,98% 27%,41% 94%,2% 59%)}
+.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.wheel{position:relative;display:flex;scroll-snap-type:x mandatory}
+.wheel::before,.wheel::after{content:"";flex:none;width:calc(50% - 46px)}
+.wheel button{flex:none;width:92px;height:96px;scroll-snap-align:center;color:var(--mut);font-size:30px}
+.wheel button.on{color:var(--ink);font-size:56px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .tab{animation:f .2s ease-out}@keyframes f{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.tab{animation:none}}
 </style>
 </head>
-<body class="min-h-screen pb-24 select-none">
+<body class="min-h-screen select-none">
 
-<header class="sticky top-0 z-30 card px-4 py-3 flex items-center justify-between shadow-lg" style="backdrop-filter:blur(12px)">
-  <div class="flex items-center gap-2.5">
-    <button id="profBtn" onclick="openProf()" title="Profil" aria-label="Profil öffnen" class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg font-extrabold text-white"></button>
-    <div><h1 class="text-base font-bold leading-none">FitTrack Pro</h1><p id="hdate" class="text-xs text-slate-400 mt-1 font-medium"></p></div>
-  </div>
-  <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-full px-2.5 py-1.5">
-    <button onclick="toggleTimer()" class="text-xs font-mono font-bold text-emerald-400 px-1.5">⏱ <span id="ttext">01:30</span></button>
-    <button onclick="resetTimer()" class="text-xs text-slate-400 px-1">↺</button>
-    <button onclick="preset(60)" class="text-[11px] font-semibold text-slate-400 px-1">60s</button>
-    <button onclick="preset(90)" class="text-[11px] font-semibold text-slate-400 px-1">90s</button>
-    <button onclick="preset(120)" class="text-[11px] font-semibold text-slate-400 px-1">2m</button>
-  </div>
-</header>
-
-<div id="toasts" class="fixed left-1/2 -translate-x-1/2 z-[80] pointer-events-none flex flex-col gap-2 w-11/12 max-w-sm" style="top:calc(env(safe-area-inset-top,0px) + 4.5rem)"></div>
+<div id="toasts" class="fixed left-1/2 -translate-x-1/2 z-[80] pointer-events-none flex flex-col gap-2 w-11/12 max-w-sm" style="top:calc(env(safe-area-inset-top,0px) + .75rem)"></div>
 
 <div id="banner" class="hidden fixed left-1/2 -translate-x-1/2 z-[60] w-11/12 max-w-md" style="top:calc(env(safe-area-inset-top,0px) + .75rem)">
-  <div class="bg-emerald-500 text-slate-950 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
-    <div><p class="text-xs font-extrabold">⏱️ Pause beendet!</p><p class="text-[11px] font-semibold">Bereit für den nächsten Satz.</p></div>
-    <button onclick="$('banner').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-950 text-emerald-300 text-xs font-extrabold">OK</button>
+  <div class="bg-ac text-on rounded-box px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
+    <div><p class="text-sm font-extrabold">Pause beendet!</p><p class="text-[13px] font-semibold">Bereit für den nächsten Satz.</p></div>
+    <button onclick="$('banner').classList.add('hidden')" class="px-3 py-1.5 rounded-r2 bg-card text-ac text-sm font-extrabold">OK</button>
   </div>
 </div>
 
-<main class="w-full max-w-2xl mx-auto px-4 pt-4">
+<main class="w-full max-w-2xl mx-auto">
 
 <!-- TRAINING -->
-<section id="tab-training" class="tab space-y-4">
-  <div class="card rounded-2xl p-3.5 space-y-3">
-    <div class="flex items-center gap-2">
-      <div id="planbar" class="flex flex-1 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto"></div>
-      <button onclick="openManage()" class="p-2.5 bg-slate-800 text-slate-300 rounded-xl border border-slate-700" title="Pläne &amp; Übungen verwalten">⚙️</button>
-    </div>
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-      <input type="date" id="dateIn" onchange="onDate()" class="hidden">
-      <button id="dateButton" onclick="openCalendar()" class="flex items-center gap-2 bg-slate-900 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-700" aria-haspopup="dialog">
-        <span id="dateButtonIcon">📅</span><span id="dateButtonText"></span>
-      </button>
-      <label class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
-        <input type="checkbox" id="warm" onchange="toggleWarm()" class="w-4 h-4 accent-emerald-500"><span class="text-xs font-medium text-slate-300">Aufwärmen Schultern</span>
-      </label>
-    </div>
+<section id="tab-training" class="tab flex flex-col gap-4">
+  <div class="flex items-center gap-2">
+    <input type="date" id="dateIn" onchange="onDate()" class="hidden">
+    <button id="dateButton" onclick="openCalendar()" class="flex-1 min-w-0 text-left" aria-haspopup="dialog">
+      <span class="flex items-center gap-2"><h1 id="hdate" class="text-[32px] leading-tight font-bold"></h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span id="dateButtonText" class="block text-mut"></span>
+    </button>
+    <button onclick="openManage()" class="w-12 h-12 shrink-0 rounded-full bg-card flex items-center justify-center" aria-label="Pläne und Übungen verwalten"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    <button id="profBtn" onclick="tab('look')" class="w-12 h-12 shrink-0 rounded-full bg-soft flex items-center justify-center text-lg font-bold" aria-label="Profil und Aussehen"></button>
   </div>
-  <div class="flex items-center justify-between px-1">
-    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Heutige Übungen</span>
-    <span id="ptext" class="text-xs font-bold text-emerald-400"></span>
+  <div id="week" class="grid gap-1" style="grid-template-columns:repeat(7,minmax(0,1fr))"></div>
+  <div id="planbar" class="hs flex gap-2"></div>
+  <button id="next" class="hidden relative overflow-hidden text-left rounded-box bg-ac text-on px-5 py-4"></button>
+  <div class="space-y-2">
+    <div class="flex items-baseline justify-between"><h2 class="text-lg font-bold">Übungen</h2><span id="ptext" class="font-medium text-mut"></span></div>
+    <div id="pbar" class="flex gap-1" aria-hidden="true"></div>
   </div>
-  <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden"><div id="pbar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all" style="width:0"></div></div>
-  <div id="list" class="space-y-2.5"></div>
-  <button onclick="openAdd()" class="w-full py-3.5 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs font-semibold">＋ Eigene Übung zum Plan hinzufügen</button>
+  <div class="space-y-2">
+    <label class="card flex items-center gap-3 px-3.5 min-h-[60px]"><input type="checkbox" id="warm" onchange="toggleWarm()" class="dot"><span class="font-semibold">Aufwärmen Schultern</span></label>
+    <div id="list" class="space-y-2"></div>
+    <button onclick="openAdd()" class="dash">Eigene Übung hinzufügen</button>
+  </div>
 </section>
 
 <!-- FORTSCHRITT -->
 <section id="tab-analytics" class="tab hidden space-y-4">
-  <button id="obar" onclick="openOrder()" class="card w-full rounded-2xl px-4 py-3 flex items-center justify-between text-left"></button>
+  <h1 class="text-[32px] leading-tight font-bold">Fortschritt</h1>
+  <button id="obar" onclick="openOrder()" class="card w-full rounded-box px-4 py-3 flex items-center justify-between text-left"></button>
   <div id="cards" class="space-y-4"></div>
-  <button onclick="addCard()" class="w-full py-3.5 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs font-semibold">＋ Diagramm hinzufügen</button>
-  <button onclick="addFreq()" data-add-freq class="hidden w-full py-3.5 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs font-semibold">＋ Trainingsfrequenz hinzufügen</button>
-  <p class="text-center text-[11px] text-slate-500">Karte gedrückt halten und ziehen, um die Reihenfolge zu ändern.</p>
+  <button onclick="addCard()" class="dash">Diagramm hinzufügen</button>
+  <button onclick="addFreq()" data-add-freq class="hidden dash">Trainingsfrequenz hinzufügen</button>
+  <p class="text-center text-[13px] text-mut">Karte gedrückt halten und ziehen, um die Reihenfolge zu ändern.</p>
 </section>
 
 <!-- VERLAUF -->
 <section id="tab-history" class="tab hidden space-y-4">
-  <div class="card rounded-2xl p-4 space-y-3">
-    <div><h2 class="text-sm font-bold">🛡️ Datensicherung & Backup</h2><p class="text-xs text-slate-400">Lokal im Browser gespeichert – exportiere regelmäßig als JSON</p></div>
-    <div class="grid grid-cols-2 gap-2.5">
-      <button onclick="exportJSON()" class="py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">⬇ JSON Export</button>
-      <label class="py-2.5 text-center rounded-xl bg-slate-800 text-white font-bold text-xs border border-slate-700 cursor-pointer">⬆ JSON Import<input type="file" accept=".json" onchange="importJSON(event)" class="hidden"></label>
-    </div>
-    <button onclick="exportTXT()" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-300 font-bold text-xs border border-emerald-500/30">📄 Als TXT speichern</button>
-    <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
-      <button onclick="resetSeed()" class="text-xs font-medium text-slate-400">↺ Beispieldaten laden</button>
-      <button onclick="clearAll()" class="text-xs font-medium text-rose-400">🗑 Alles löschen</button>
+  <div class="flex items-center justify-between gap-2"><h1 class="text-[32px] leading-tight font-bold">Verlauf</h1><button onclick="$('backup').scrollIntoView({block:'center'})" class="b px-4 h-11">Daten sichern</button></div>
+  <select id="hf" onchange="history_()" aria-label="Übung wählen" class="w-full h-12 bg-card font-semibold px-3 rounded-r2 border-2 border-line"></select>
+  <div id="hist" class="space-y-4"></div>
+  <div id="backup" class="rounded-box bg-soft p-4 space-y-2.5">
+    <h2 class="text-lg font-bold">Daten sichern</h2>
+    <p class="text-sm">Alles liegt nur auf diesem Handy. Speichere regelmäßig ein Backup.</p>
+    <button onclick="exportJSON()" class="w-full h-[52px] rounded-r2 bg-ac text-on font-bold">Backup speichern</button>
+    <div class="grid grid-cols-2 gap-2">
+      <label class="h-12 flex items-center justify-center rounded-r2 bg-card font-semibold cursor-pointer">Backup laden<input type="file" accept=".json" onchange="importJSON(event)" class="hidden"></label>
+      <button onclick="exportTXT()" class="h-12 rounded-r2 bg-card font-semibold">Als Text</button>
+      <button onclick="resetSeed()" class="h-12 text-sm font-semibold">Beispieldaten laden</button>
+      <button onclick="clearAll()" class="h-12 text-sm font-semibold text-bad">Alles löschen</button>
     </div>
   </div>
-  <div class="flex items-center justify-between gap-2">
-    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Trainingsverlauf</h3>
-    <select id="hf" onchange="history_()" class="bg-slate-900 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-700"></select>
-  </div>
-  <div id="hist" class="space-y-3"></div>
+</section>
+
+<!-- AUSSEHEN -->
+<section id="tab-look" class="tab hidden space-y-4">
+  <h1 class="text-[32px] leading-tight font-bold">Aussehen</h1>
+  <div id="themes" class="grid grid-cols-2 gap-2.5"></div>
+  <h2 class="text-xl font-bold pt-1">Gewicht eingeben mit</h2>
+  <div id="inputs" class="space-y-2"></div>
+  <h2 class="text-xl font-bold pt-1">Pause nach jedem Satz</h2>
+  <div id="pauses" class="grid grid-cols-3 gap-2"></div>
+  <h2 class="text-xl font-bold pt-1">Profil</h2>
+  <button onclick="openProf()" class="card w-full min-h-[60px] px-4 py-2 text-left"><span class="block font-semibold">Profil bearbeiten</span><span class="block text-mut text-[15px]">Name, Körpergewicht, kg oder Pfund</span></button>
 </section>
 </main>
 
-<nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10" style="background:rgba(15,23,42,.94);backdrop-filter:blur(16px);padding-bottom:env(safe-area-inset-bottom,0px)">
-  <div class="max-w-2xl mx-auto grid grid-cols-3 h-16">
-    <button id="nav-training" onclick="tab('training')" class="flex flex-col items-center justify-center gap-0.5"><span>✅</span><span class="text-[11px] font-bold">Training</span></button>
-    <button id="nav-analytics" onclick="tab('analytics')" class="flex flex-col items-center justify-center gap-0.5"><span>📈</span><span class="text-[11px] font-bold">Fortschritt</span></button>
-    <button id="nav-history" onclick="tab('history')" class="flex flex-col items-center justify-center gap-0.5"><span>🕘</span><span class="text-[11px] font-bold">Verlauf & Backup</span></button>
+<nav class="fixed bottom-0 left-0 right-0 z-40 bg-card">
+  <div class="max-w-2xl mx-auto grid grid-cols-3 gap-1.5 h-[76px] px-3 py-2">
+    <button id="nav-training" onclick="tab('training')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Training</span></button>
+    <button id="nav-analytics" onclick="tab('analytics')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg><span>Fortschritt</span></button>
+    <button id="nav-history" onclick="tab('history')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500"/></svg><span>Verlauf</span></button>
   </div>
 </nav>
 
-<!-- LOG MODAL -->
-<div id="logm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center">
-  <div class="bg-slate-900 border-t border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
-    <div class="flex items-start justify-between gap-3">
-      <div><span id="mcat" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400"></span><h2 id="mtitle" class="text-xl font-extrabold"></h2><p id="mhint" class="text-xs text-slate-400 mt-1"></p></div>
-      <button onclick="closeLog()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400">✕</button>
+<!-- PAUSE -->
+<div id="rest" class="fixed left-0 right-0 z-[45] bg-soft">
+  <div id="rfill" class="absolute left-0 top-0 h-1 bg-ac"></div>
+  <div class="max-w-2xl mx-auto flex items-center gap-1.5 pl-4 pr-2 py-2">
+    <button onclick="toggleTimer()" class="flex-1 text-left" aria-label="Pause anhalten oder fortsetzen"><span id="rlabel" class="block text-[13px] font-semibold leading-tight"></span><span id="ttext" class="block font-num text-[30px] leading-none font-bold"></span></button>
+    <button onclick="preset(60)" class="w-[52px] h-11 rounded-r2 bg-card text-[15px] font-semibold">60 s</button><button onclick="preset(90)" class="w-[52px] h-11 rounded-r2 bg-card text-[15px] font-semibold">90 s</button><button onclick="preset(120)" class="w-[52px] h-11 rounded-r2 bg-card text-[15px] font-semibold">2 min</button>
+    <button onclick="resetTimer()" class="h-11 px-2 text-[15px] font-bold">Stopp</button>
+  </div>
+</div>
+
+<!-- SATZ-FENSTER -->
+<div id="logm" class="hidden fixed inset-0 z-50 bg-bg flex justify-center">
+  <div class="w-full max-w-lg h-full overflow-y-auto flex flex-col gap-3">
+    <div class="flex items-center gap-2">
+      <button onclick="backLog()" class="w-12 h-12 shrink-0 rounded-full bg-card flex items-center justify-center" aria-label="Zurück"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="flex-1 min-w-0"><h2 id="mtitle" class="text-2xl leading-tight font-bold break-words"></h2><p id="mhint" class="text-[15px] text-mut"></p></div>
+      <button id="moreBtn" onclick="$('more').classList.toggle('hidden')" class="w-12 h-12 shrink-0 rounded-full bg-card flex items-center justify-center" aria-label="Mehr"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
     </div>
-    <div id="gr" class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
-      <span class="text-xs font-semibold text-slate-300">Wdh. für alle Sätze:</span>
-      <div class="flex gap-1.5"><button onclick="allReps(10)" class="b px-3 py-1 text-xs">10</button><button onclick="allReps(12)" class="b px-3 py-1 text-xs text-emerald-400">12</button><button onclick="allReps(15)" class="b px-3 py-1 text-xs">15</button></div>
+    <div id="more" class="hidden card p-3.5 space-y-2.5">
+      <div id="gr" class="flex items-center gap-1.5"><span class="flex-1 text-[15px]">Wdh. für alle Sätze</span><button onclick="allReps(10)" class="b w-12 h-11">10</button><button onclick="allReps(12)" class="b w-12 h-11">12</button><button onclick="allReps(15)" class="b w-12 h-11">15</button></div>
+      <div class="grid grid-cols-2 gap-2 text-[15px]">
+        <button id="undoBtn" onclick="tog(S.cur)" class="b min-h-12 px-2">Satz öffnen</button>
+        <button id="delBtn" onclick="delSet(S.cur)" class="b min-h-12 px-2">Satz löschen</button>
+        <button onclick="allNone()" class="b min-h-12 px-2">Alle abwählen</button>
+        <button onclick="startT(tSec)" class="b min-h-12 px-2">Pause starten</button>
+        <button onclick="openEdit(S.en)" class="b min-h-12 px-2">Übung bearbeiten</button>
+        <button onclick="removeFromPlan()" class="b min-h-12 px-2">Aus Plan entfernen</button>
+      </div>
     </div>
-    <div id="sets" class="space-y-2"></div>
-    <div id="stepRow" class="flex items-center justify-between gap-2"><p class="text-[11px] text-slate-400">+ / − folgt den Stufen. Für jedes andere Gewicht die Zahl antippen.</p><button onclick="openEdit(S.en)" class="b px-3 py-1.5 text-[11px] shrink-0">Übung bearbeiten</button></div>
-    <button onclick="addSet()" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Satz hinzufügen</button>
-    <div class="grid grid-cols-2 gap-2"><button onclick="allDone()" class="py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">✓ Alle abhaken</button><button onclick="allNone()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">✕ Alle abwählen</button></div>
-    <div><label class="block text-xs font-semibold text-slate-400 mb-1">Notiz (optional)</label>
-      <input id="note" type="text" oninput="if(S.eid)persist()" placeholder="Technik, Gefühl, Geräteeinstellung…" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-    <div class="grid grid-cols-2 gap-2.5">
-      <button onclick="saveEntry(false)" class="py-3.5 rounded-2xl bg-slate-800 font-bold text-sm">Speichern</button>
-      <button onclick="saveEntry(true)" class="py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm">✓ Speichern + Pause</button>
-    </div>
-    <div class="pt-2 border-t border-slate-800 text-center"><button onclick="removeFromPlan()" class="text-xs font-semibold text-rose-400 py-1.5 px-3">🗑 Übung aus aktuellem Plan entfernen</button></div>
+    <div class="flex gap-1.5"><div id="sets" class="hs flex-1 min-w-0 flex gap-1.5"></div><button onclick="addSet()" class="w-12 h-16 shrink-0 rounded-r2 border-2 border-dashed border-line text-2xl" aria-label="Satz hinzufügen">+</button></div>
+    <div id="entry" class="flex-1 flex flex-col gap-2.5"></div>
+    <button id="fin" onclick="finish()" class="shrink-0 min-h-16 px-3 rounded-box bg-ac text-on text-xl font-bold"></button>
+    <div class="shrink-0 grid grid-cols-2 gap-2"><button onclick="allDone()" class="h-12 rounded-r2 bg-card font-semibold">Alle abhaken</button><button onclick="toggleNote()" class="h-12 rounded-r2 bg-card font-semibold">Notiz</button></div>
+    <label id="noteRow" class="hidden shrink-0 text-[15px] text-mut">Notiz zur Übung<input id="note" type="text" oninput="if(S.eid)persist()" placeholder="Technik, Gefühl, Geräteeinstellung" class="mt-1 w-full h-12 bg-card text-ink text-base px-3 rounded-r2 border-2 border-line"></label>
   </div>
 </div>
 
 <!-- ADD / MANAGE / CONFIRM -->
 <div id="orderm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 flex flex-col gap-3">
-    <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold">Reihenfolge ändern</h3><p class="text-xs text-slate-400">Mit ↑ / ↓ sortieren oder Zeile gedrückt halten und ziehen.</p></div><button onclick="closeOrder()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 shrink-0">✕</button></div>
+  <div class="bg-bg border border-line w-full max-w-md rounded-box p-5 flex flex-col gap-3">
+    <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold">Reihenfolge ändern</h3><p class="text-sm text-mut">Mit ↑ / ↓ sortieren oder Zeile gedrückt halten und ziehen.</p></div><button onclick="closeOrder()" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="olist" class="space-y-1.5 max-h-[55vh] overflow-y-auto px-1 -mx-1"></div>
-    <button onclick="addCard()" class="w-full py-3 rounded-xl border border-dashed border-slate-700 text-emerald-300 font-bold text-xs">＋ Diagramm hinzufügen</button>
-    <button onclick="addFreq()" data-add-freq class="hidden w-full py-3 rounded-xl border border-dashed border-slate-700 text-emerald-300 font-bold text-xs">＋ Trainingsfrequenz hinzufügen</button>
-    <button onclick="closeOrder()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Fertig</button>
+    <button onclick="addCard()" class="w-full py-3 rounded-r2 border border-dashed border-line text-ac font-bold text-sm">＋ Diagramm hinzufügen</button>
+    <button onclick="addFreq()" data-add-freq class="hidden w-full py-3 rounded-r2 border border-dashed border-line text-ac font-bold text-sm">＋ Trainingsfrequenz hinzufügen</button>
+    <button onclick="closeOrder()" class="w-full py-3 rounded-r2 bg-ac text-on font-extrabold text-sm">Fertig</button>
   </div>
 </div>
 <div id="calendarModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="calendarTitle">
-  <div class="bg-slate-900 border-t border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+  <div class="bg-bg border-t border-line w-full max-w-md rounded-t-3xl sm:rounded-box p-5">
     <div class="flex items-center justify-between mb-4">
-      <button id="calendarPrev" onclick="shiftCalendar(-1)" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 text-lg" aria-label="Vorheriger Monat">‹</button>
+      <button id="calendarPrev" onclick="shiftCalendar(-1)" class="w-10 h-10 rounded-r2 bg-soft text-ink text-lg" aria-label="Vorheriger Monat">‹</button>
       <h3 id="calendarTitle" class="text-base font-extrabold">Kalender</h3>
-      <button id="calendarNext" onclick="shiftCalendar(1)" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 text-lg" aria-label="Nächster Monat">›</button>
+      <button id="calendarNext" onclick="shiftCalendar(1)" class="w-10 h-10 rounded-r2 bg-soft text-ink text-lg" aria-label="Nächster Monat">›</button>
     </div>
     <div id="calendarGrid" class="grid gap-1 text-center" style="grid-template-columns:repeat(7,minmax(0,1fr))" aria-label="Monatskalender"></div>
-    <div id="calendarInfo" class="mt-3 min-h-8 text-center text-xs text-slate-400"></div>
+    <div id="calendarInfo" class="mt-3 min-h-8 text-center text-sm text-mut"></div>
     <div class="grid grid-cols-2 gap-2.5 mt-3">
-      <button onclick="selectCalendarToday()" class="py-3 rounded-xl bg-slate-800 text-emerald-300 font-bold text-xs">Heute</button>
-      <button onclick="closeCalendar()" class="py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Schließen</button>
+      <button onclick="selectCalendarToday()" class="py-3 rounded-r2 bg-soft text-ac font-bold text-sm">Heute</button>
+      <button onclick="closeCalendar()" class="py-3 rounded-r2 bg-ac text-on font-extrabold text-sm">Schließen</button>
     </div>
   </div>
 </div>
 <div id="addm" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-3">
+  <div class="bg-bg border border-line w-full max-w-sm rounded-box p-5 max-h-[88vh] overflow-y-auto space-y-3">
     <h3 id="addTitle" class="text-base font-extrabold"></h3>
-    <div><label for="addName" class="block text-xs font-semibold text-slate-400 mb-1">Name</label><input id="addName" type="text" placeholder="Name der Übung" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-    <select id="addType" onchange="addTypeChg()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="weight">Kraft (Gewicht &amp; Wdh.)</option><option value="time">Zeit (Sekunden)</option></select>
-    <div><label for="addGroup" class="block text-xs font-semibold text-slate-400 mb-1">Muskelgruppe</label><select id="addGroup" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></select></div>
+    <div><label for="addName" class="block text-sm font-semibold text-mut mb-1">Name</label><input id="addName" type="text" placeholder="Name der Übung" oninput="stepPrev()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
+    <select id="addType" onchange="addTypeChg()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"><option value="weight">Kraft (Gewicht &amp; Wdh.)</option><option value="time">Zeit (Sekunden)</option></select>
+    <div><label for="addGroup" class="block text-sm font-semibold text-mut mb-1">Muskelgruppe</label><select id="addGroup" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></select></div>
     <div id="addStepRow" class="space-y-3">
-      <div><label for="addMode" class="block text-xs font-semibold text-slate-400 mb-1">Gewichtsstufen bei + / −</label><select id="addMode" onchange="addModeChg()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="grid">Gleichmäßige Schritte</option><option value="list">Eigene Liste</option></select></div>
+      <div><label for="addMode" class="block text-sm font-semibold text-mut mb-1">Gewichtsstufen bei + / −</label><select id="addMode" onchange="addModeChg()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"><option value="grid">Gleichmäßige Schritte</option><option value="list">Eigene Liste</option></select></div>
       <div id="addGrid" class="flex gap-2">
-        <div class="flex-1 min-w-0"><label for="addStep" class="block text-xs font-semibold text-slate-400 mb-1">Schritt (<span data-unit></span>)</label><input id="addStep" type="number" step="any" inputmode="decimal" placeholder="2,5" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-        <div class="flex-1 min-w-0"><label for="addMin" class="block text-xs font-semibold text-slate-400 mb-1">Ab (<span data-unit></span>)</label><input id="addMin" type="number" step="any" inputmode="decimal" placeholder="0" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-        <div class="flex-1 min-w-0"><label for="addMax" class="block text-xs font-semibold text-slate-400 mb-1">Bis (<span data-unit></span>)</label><input id="addMax" type="number" step="any" inputmode="decimal" placeholder="offen" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+        <div class="flex-1 min-w-0"><label for="addStep" class="block text-sm font-semibold text-mut mb-1">Schritt (<span data-unit></span>)</label><input id="addStep" type="number" step="any" inputmode="decimal" placeholder="2,5" oninput="stepPrev()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
+        <div class="flex-1 min-w-0"><label for="addMin" class="block text-sm font-semibold text-mut mb-1">Ab (<span data-unit></span>)</label><input id="addMin" type="number" step="any" inputmode="decimal" placeholder="0" oninput="stepPrev()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
+        <div class="flex-1 min-w-0"><label for="addMax" class="block text-sm font-semibold text-mut mb-1">Bis (<span data-unit></span>)</label><input id="addMax" type="number" step="any" inputmode="decimal" placeholder="offen" oninput="stepPrev()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
       </div>
-      <div id="addListRow"><label for="addList" class="block text-xs font-semibold text-slate-400 mb-1">Stufen in <span data-unit></span>, mit Leerzeichen getrennt</label><input id="addList" type="text" placeholder="z. B. 5 10 12,5 20" oninput="stepPrev()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-      <p id="addPrev" class="text-[11px] text-slate-400"></p>
+      <div id="addListRow"><label for="addList" class="block text-sm font-semibold text-mut mb-1">Stufen in <span data-unit></span>, mit Leerzeichen getrennt</label><input id="addList" type="text" placeholder="z. B. 5 10 12,5 20" oninput="stepPrev()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
+      <p id="addPrev" class="text-[13px] text-mut"></p>
     </div>
-    <div class="flex gap-2"><button onclick="$('addm').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Abbrechen</button><button id="addOk" onclick="addEx()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs"></button></div>
+    <div class="flex gap-2"><button onclick="$('addm').classList.add('hidden')" class="flex-1 py-2.5 rounded-r2 bg-soft text-ink font-bold text-sm">Abbrechen</button><button id="addOk" onclick="addEx()" class="flex-1 py-2.5 rounded-r2 bg-ac text-on font-extrabold text-sm"></button></div>
   </div>
 </div>
 <div id="profm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-3">
+  <div class="bg-bg border border-line w-full max-w-sm rounded-box p-5 max-h-[88vh] overflow-y-auto space-y-3">
     <h3 class="text-base font-extrabold">Profil</h3>
-    <div><label for="profName" class="block text-xs font-semibold text-slate-400 mb-1">Name</label><input id="profName" type="text" maxlength="40" placeholder="Dein Name" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
+    <div><label for="profName" class="block text-sm font-semibold text-mut mb-1">Name</label><input id="profName" type="text" maxlength="40" placeholder="Dein Name" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
     <div class="flex gap-2">
-      <div class="flex-1 min-w-0"><label for="profWeight" class="block text-xs font-semibold text-slate-400 mb-1">Körpergewicht</label><input id="profWeight" type="number" step="any" inputmode="decimal" placeholder="optional" oninput="S.pkg=toKg(numIn(this.value),$('profUnit').value)" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"></div>
-      <div class="flex-1 min-w-0"><label for="profUnit" class="block text-xs font-semibold text-slate-400 mb-1">Einheit</label><select id="profUnit" onchange="showProfWeight()" class="w-full bg-slate-950 text-sm px-3.5 py-2.5 rounded-xl border border-slate-700"><option value="kg">kg</option><option value="lb">lb (Pfund)</option></select></div>
+      <div class="flex-1 min-w-0"><label for="profWeight" class="block text-sm font-semibold text-mut mb-1">Körpergewicht</label><input id="profWeight" type="number" step="any" inputmode="decimal" placeholder="optional" oninput="S.pkg=toKg(numIn(this.value),$('profUnit').value)" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
+      <div class="flex-1 min-w-0"><label for="profUnit" class="block text-sm font-semibold text-mut mb-1">Einheit</label><select id="profUnit" onchange="showProfWeight()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"><option value="kg">kg</option><option value="lb">lb (Pfund)</option></select></div>
     </div>
-    <p class="text-[11px] text-slate-400">Die Einheit gilt für alle Gewichte in der App. Vorhandene Einträge werden umgerechnet angezeigt. Dein Profil bleibt auf diesem Gerät und in deinen Backups.</p>
-    <div class="flex gap-2"><button onclick="$('profm').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Abbrechen</button><button onclick="saveProf()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Speichern</button></div>
+    <p class="text-[13px] text-mut">Die Einheit gilt für alle Gewichte in der App. Vorhandene Einträge werden umgerechnet angezeigt. Dein Profil bleibt auf diesem Gerät und in deinen Backups.</p>
+    <div class="flex gap-2"><button onclick="$('profm').classList.add('hidden')" class="flex-1 py-2.5 rounded-r2 bg-soft text-ink font-bold text-sm">Abbrechen</button><button onclick="saveProf()" class="flex-1 py-2.5 rounded-r2 bg-ac text-on font-extrabold text-sm">Speichern</button></div>
   </div>
 </div>
 <div id="manm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 max-h-[88vh] flex flex-col gap-3">
+  <div class="bg-bg border border-line w-full max-w-md rounded-box p-5 max-h-[88vh] flex flex-col gap-3">
     <h3 class="text-lg font-extrabold">Pläne &amp; Übungen</h3>
     <div class="flex-1 overflow-y-auto space-y-5 pr-1">
-      <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pläne · Haken = oben anzeigen</p><div id="planl" class="space-y-2"></div>
-        <button onclick="addPlan()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Neuen Plan anlegen</button></div>
-      <div><p id="msub" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2"></p><div id="manl" class="space-y-2"></div></div>
+      <div><p class="text-[13px] font-bold text-mut mb-2">Pläne · Haken = oben anzeigen</p><div id="planl" class="space-y-2"></div>
+        <button onclick="addPlan()" class="mt-2 w-full py-2.5 rounded-r2 bg-soft text-ac text-sm font-bold border border-line">＋ Neuen Plan anlegen</button></div>
+      <div><p id="msub" class="text-[13px] font-bold text-mut mb-2"></p><div id="manl" class="space-y-2"></div></div>
       <div id="restl"></div>
     </div>
-    <button onclick="closeManage()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Fertig</button>
+    <button onclick="closeManage()" class="w-full py-3 rounded-r2 bg-ac text-on font-extrabold text-sm">Fertig</button>
   </div>
 </div>
 <div id="setm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 max-h-[88vh] flex flex-col gap-3">
-    <div class="flex items-start justify-between gap-3"><h3 id="sett" class="text-lg font-extrabold"></h3><button onclick="closeSet()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 shrink-0">✕</button></div>
+  <div class="bg-bg border border-line w-full max-w-md rounded-box p-5 max-h-[88vh] flex flex-col gap-3">
+    <div class="flex items-start justify-between gap-3"><h3 id="sett" class="text-lg font-extrabold"></h3><button onclick="closeSet()" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="setb" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
-    <div class="grid grid-cols-2 gap-2"><button onclick="saveDefault()" class="py-2.5 rounded-xl bg-slate-800 text-emerald-300 font-bold text-[11px] border border-slate-700">Als Standard speichern</button><button onclick="applyDefault()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-[11px] border border-slate-700">Auf Standard zurücksetzen</button></div>
-    <button onclick="closeSet()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Fertig</button>
+    <div class="grid grid-cols-2 gap-2"><button onclick="saveDefault()" class="py-2.5 rounded-r2 bg-soft text-ac font-bold text-[13px] border border-line">Als Standard speichern</button><button onclick="applyDefault()" class="py-2.5 rounded-r2 bg-soft text-ink font-bold text-[13px] border border-line">Auf Standard zurücksetzen</button></div>
+    <button onclick="closeSet()" class="w-full py-3 rounded-r2 bg-ac text-on font-extrabold text-sm">Fertig</button>
   </div>
 </div>
 <div id="conf" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 space-y-4">
-    <h3 id="ct" class="text-base font-extrabold"></h3><p id="cm" class="text-xs text-slate-300 leading-relaxed"></p>
-    <div class="flex gap-2"><button onclick="$('conf').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Abbrechen</button><button id="cy" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs">Bestätigen</button></div>
+  <div class="bg-bg border border-line w-full max-w-sm rounded-box p-5 space-y-4">
+    <h3 id="ct" class="text-base font-extrabold"></h3><p id="cm" class="text-sm text-ink leading-relaxed"></p>
+    <div class="flex gap-2"><button onclick="$('conf').classList.add('hidden')" class="flex-1 py-2.5 rounded-r2 bg-soft text-ink font-bold text-sm">Abbrechen</button><button id="cy" class="flex-1 py-2.5 rounded-r2 bg-err text-white font-extrabold text-sm">Bestätigen</button></div>
   </div>
 </div>
 
 <script>
 const $=id=>document.getElementById(id);
-const K={L:'fittrack_logs_v1',P:'fittrack_plans_v1',W:'fittrack_warmups_v1',A:'fittrack_active_plan_v1',T:'fittrack_timer_preset_v1',X:'fittrack_exercises_v1',U:'fittrack_profile_v1'};
+const K={L:'fittrack_logs_v1',P:'fittrack_plans_v1',W:'fittrack_warmups_v1',A:'fittrack_active_plan_v1',T:'fittrack_timer_preset_v1',X:'fittrack_exercises_v1',U:'fittrack_profile_v1',O:'fittrack_look_v1'};
 const X=(n,t)=>({name:n,type:t||'weight'});
 const DEF={
   planA:{name:'Plan A (Standard)',exercises:[X('Beinpresse'),X('Brustpresse'),X('Latzug'),X('Rudern'),X('Hyperextensions'),X('Schulter seitlich heben'),X('Facepulls'),X('Planks','time')]},
@@ -248,7 +277,7 @@ const sd=d=>d.split('-').reverse().slice(0,2).join('.')+'.';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lc=s=>String(s||'').toLowerCase();
 
-let S={prof:{name:'',weight:0,unit:'kg'},ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null};
+let S={prof:{name:'',weight:0,unit:'kg'},ex:[],logs:[],plans:JSON.parse(JSON.stringify(DEF)),warm:{},ap:'planA',date:iso(),en:null,et:'weight',eid:null,sets:[],tf:'all',met:'maxW',chart:null,cur:0,foc:0,buf:null,pad:false,base:[],look:{theme:'nacht',auto:false,input:'tasten'}};
 
 function rd(k,fb){try{const v=localStorage.getItem(k);return v===null?fb:JSON.parse(v)}catch(e){return fb}}
 // Schlägt das Speichern fehl, erscheint ein Fehler; Erfolgsmeldungen derselben Aktion entfallen
@@ -283,6 +312,37 @@ function openProf(){
 function saveProf(){
   S.prof=validProf({name:$('profName').value,weight:S.pkg,unit:$('profUnit').value});wr(K.U,S.prof);
   showProf();$('profm').classList.add('hidden');tab(curTab);toast('Profil gespeichert ✓');
+}
+
+// ---------- Aussehen ----------
+const TH={
+  nacht:{name:'Nacht',bg:'#0b1120',card:'#172136',line:'#40506f',ink:'#f4f7fc',mut:'#a9b6cd',ac:'#34d399',on:'#05261a',soft:'#14403a',bad:'#fda4af',warn:'#fcd34d',r:'20px',r2:'14px'},
+  tag:{name:'Tag',light:true,bg:'#f1f1ee',card:'#ffffff',line:'#bfc0bb',ink:'#15171a',mut:'#575b63',ac:'#1d4ed8',on:'#ffffff',soft:'#dbe5ff',bad:'#be123c',warn:'#92400e',r:'16px',r2:'10px'},
+  beere:{name:'Beere',bg:'#2b0d22',card:'#431a37',line:'#835071',ink:'#fff0f7',mut:'#dfb3cc',ac:'#ffab8f',on:'#3a0d1a',soft:'#6d2c48',bad:'#ffc2cd',warn:'#ffd479',r:'30px',r2:'22px'},
+  salbei:{name:'Salbei',light:true,bg:'#dbe6d1',card:'#f6f9f1',line:'#9fb391',ink:'#1b2a1b',mut:'#4a5c48',ac:'#28633a',on:'#ffffff',soft:'#c3dbbb',bad:'#a3142f',warn:'#7a4b00',r:'26px',r2:'18px'},
+  kontrast:{name:'Kontrast',bg:'#000000',card:'#1a1a1a',line:'#7a7a7a',ink:'#ffffff',mut:'#d2d2d2',ac:'#ffe03a',on:'#000000',soft:'#423b00',bad:'#ffb0bc',warn:'#ffe03a',r:'8px',r2:'6px'}
+};
+const INP=[['tasten','Große Tasten','Plus und Minus, Zahl antippen zum Eintippen'],['block','Ziffernblock','Zahlen direkt tippen, mit Vorschlägen'],['rad','Schieberad','Seitlich wischen, rastet auf deinen Stufen ein']];
+const darkMq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+const themeKey=()=>S.look.auto?(darkMq&&!darkMq.matches?'tag':'nacht'):S.look.theme,theme=()=>TH[themeKey()];
+function validLook(o){
+  o=o&&typeof o==='object'?o:{};
+  return {theme:Object.prototype.hasOwnProperty.call(TH,o.theme)?o.theme:'nacht',auto:o.auto===true,input:INP.some(x=>x[0]===o.input)?o.input:'tasten'};
+}
+function applyLook(){
+  const t=theme(),st=document.documentElement.style;
+  ['bg','card','line','ink','mut','ac','on','soft','bad','warn','r','r2'].forEach(k=>st.setProperty('--'+k,t[k]));
+  st.colorScheme=t.light?'light':'dark';document.querySelector('meta[name=theme-color]').content=t.bg;
+  const bars=plug('SystemBars');if(bars)bars.setStyle({style:t.light?'LIGHT':'DARK'}).catch(()=>{}); // Symbole der Statusleiste
+}
+if(darkMq)darkMq.addEventListener('change',()=>{if(!S.look.auto)return;applyLook();if(curTab==='analytics')analytics()});
+function setLook(o){S.look={...S.look,...o};wr(K.O,S.look);applyLook();renderLook()}
+function renderLook(){
+  const cur=S.look.auto?'':S.look.theme;
+  $('themes').innerHTML=Object.entries(TH).map(([k,t])=>`<button onclick="setLook({theme:'${k}',auto:false})" aria-pressed="${k===cur}" class="h-28 p-3 text-left flex flex-col justify-between" style="border:3px solid ${k===cur?'var(--ac)':t.line};border-radius:${t.r};background:${t.bg};color:${t.ink}"><span class="text-lg font-bold">${t.name}</span><span class="w-full flex gap-1.5" aria-hidden="true">${[[2,t.ac],[1,t.card],[1,t.soft]].map(x=>`<span class="h-[30px] rounded-lg" style="flex:${x[0]};background:${x[1]}"></span>`).join('')}</span></button>`).join('')
+    +`<button onclick="setLook({auto:true})" aria-pressed="${S.look.auto}" class="h-28 p-3 text-left flex flex-col justify-between card border-[3px] ${S.look.auto?'border-ac':'border-line'}"><span class="text-lg font-bold">Automatisch</span><span class="text-sm text-mut">Hell und dunkel wie dein Handy</span></button>`;
+  $('inputs').innerHTML=INP.map(x=>`<button onclick="setLook({input:'${x[0]}'})" aria-pressed="${x[0]===S.look.input}" class="card w-full min-h-[68px] px-3.5 py-2 text-left border-[3px] ${x[0]===S.look.input?'border-ac':'border-card'}"><span class="block text-[17px] font-bold">${x[1]}</span><span class="block text-[15px] text-mut">${x[2]}</span></button>`).join('');
+  $('pauses').innerHTML=[[60,'60 s'],[90,'90 s'],[120,'2 min']].map(p=>`<button onclick="preset(${p[0]});renderLook()" aria-pressed="${p[0]===tSec}" class="h-12 rounded-r2 border-2 font-semibold ${p[0]===tSec?'border-ac bg-soft':'border-line'}">${p[1]}</button>`).join('');
 }
 
 // ---------- Übungen: feste ID je Übung ----------
@@ -333,11 +393,11 @@ function exOpts(cur){
 // Nicht lesbare Daten unter eigenem Schlüssel aufheben, bevor sie überschrieben werden; false = es gab keine
 function rescue(k){
   try{const v=localStorage.getItem(k);if(v===null)return false;localStorage.setItem(k+DMG+Date.now(),v)}catch(e){}
-  toast('Gespeicherte Daten waren beschädigt. Die Originaldaten sind im JSON Export enthalten.',true);return true;
+  toast('Gespeicherte Daten waren beschädigt. Die Originaldaten sind im Backup enthalten.',true);return true;
 }
 const DMG='_defekt_',damaged=()=>Object.keys(localStorage).filter(k=>k.includes(DMG));
 function load(){
-  S.prof=validProf(rd(K.U,null));
+  S.prof=validProf(rd(K.U,null));S.look=validLook(rd(K.O,null));
   const l=rd(K.L,null);S.logs=Array.isArray(l)?l:rescue(K.L)?[]:seed();if(!Array.isArray(l))saveL();
   const p=rd(K.P,null),own={};if(!p||typeof p!=='object')rescue(K.P);
   if(p&&typeof p==='object')Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].exercises))own[k]=p[k]});
@@ -353,26 +413,30 @@ function load(){
 function toast(m,err){
   if(wrFail&&!err)return;
   const t=document.createElement('div');
-  t.className='border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-center transition-all duration-300 '+(err?'bg-rose-600 text-white border-rose-400/30':'bg-slate-800 text-emerald-300 border-emerald-500/40');
+  t.className='border px-4 py-3 rounded-r2 shadow-xl text-[15px] font-semibold text-center transition-all duration-300 '+(err?'bg-err text-white border-err':'bg-ink text-bg border-ink');
   t.textContent=m;$('toasts').appendChild(t);
   setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},2300);
 }
 function confirmBox(title,msg,fn){$('ct').textContent=title;$('cm').textContent=msg;$('conf').classList.remove('hidden');$('cy').onclick=()=>{$('conf').classList.add('hidden');fn()}}
 
 // ---------- Timer ----------
-let tSec=90,tLeft=90,tInt=null,tEnd=0,nSeq=0;
+let tSec=90,tLeft=90,tMax=90,tInt=null,tEnd=0,nSeq=0;
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-const updT=()=>$('ttext').textContent=fmt(tLeft);
+// Die Leiste erscheint, solange die Pause läuft oder angehalten ist
+function updT(){
+  $('ttext').textContent=fmt(tLeft);$('rlabel').textContent=tInt?'Pause':'Angehalten';$('rfill').style.width=Math.min(100,tLeft/tMax*100)+'%';
+  document.body.classList.toggle('rest',!!tInt||(tLeft>0&&tLeft!==tMax));
+}
 function startT(sec){
-  clearInterval(tInt);if(sec)tLeft=sec;$('banner').classList.add('hidden');
-  tEnd=Date.now()+tLeft*1000;tInt=setInterval(tick,250);notifyAt(tEnd);
+  clearInterval(tInt);if(sec)tLeft=tMax=sec;$('banner').classList.add('hidden');
+  tEnd=Date.now()+tLeft*1000;tInt=setInterval(tick,250);updT();notifyAt(tEnd);
 }
 // Rechnet mit der Endzeit, damit eine Pause der App keine Zeit kostet
 function tick(){
-  tLeft=Math.max(0,Math.ceil((tEnd-Date.now())/1000));updT();if(tLeft>0)return;
+  tLeft=Math.max(0,Math.ceil((tEnd-Date.now())/1000));if(tLeft>0)return updT();
   stopT();$('banner').classList.remove('hidden');if(navigator.vibrate)navigator.vibrate([200,100,200]);
 }
-function stopT(){clearInterval(tInt);tInt=null;notifyOff()}
+function stopT(){clearInterval(tInt);tInt=null;updT();notifyOff()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tInt)tick()});
 // Pausenende als Benachrichtigung, falls die App dann im Hintergrund ist (nur Android-App)
 async function notifyAt(at){
@@ -391,26 +455,28 @@ async function notifyAt(at){
 }
 function notifyOff(){nSeq++;const n=plug('LocalNotifications');if(n)n.cancel({notifications:[{id:1}]}).catch(()=>{})}
 function toggleTimer(){if(tInt)stopT();else startT(tLeft>0?tLeft:tSec)}
-function resetTimer(){stopT();tLeft=tSec;updT();$('banner').classList.add('hidden')}
-function preset(s){tSec=s;wr(K.T,s);resetTimer();toast('Pause: '+s+' Sekunden')}
+function resetTimer(){tLeft=tMax=tSec;stopT();$('banner').classList.add('hidden')}
+function preset(s){tSec=s;wr(K.T,s);if(tInt)return startT(s);resetTimer();toast('Pause: '+s+' Sekunden')}
 
 // ---------- Navigation ----------
 // Android-Zurück-Taste: oberstes Fenster schließen, sonst App in den Hintergrund
-const WINS=[['conf'],['addm'],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>closeLog()]];
+const WINS=[['conf'],['addm'],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>backLog()]];
 function closeTop(){
   const w=WINS.find(([id])=>!$(id).classList.contains('hidden'));if(!w)return false;
   if(w[1])w[1]();else $(w[0]).classList.add('hidden');
   return true;
 }
-function bindBack(){const app=plug('App');if(app)app.addListener('backButton',()=>{if(!closeTop())app.minimizeApp()})}
+function bindBack(){const app=plug('App');if(app)app.addListener('backButton',()=>{if(closeTop())return;if(curTab==='look')tab('training');else app.minimizeApp()})}
 let curTab=null;
 function tab(t){
   S.scr=S.scr||{};if(curTab)S.scr[curTab]=scrollY; // Position des verlassenen Tabs merken
   curTab=t;
+  ['training','analytics','history','look'].forEach(n=>$('tab-'+n).classList.toggle('hidden',n!==t));
   ['training','analytics','history'].forEach(n=>{
-    $('tab-'+n).classList.toggle('hidden',n!==t);
-    $('nav-'+n).className='flex flex-col items-center justify-center gap-0.5 '+(n===t?'text-emerald-400':'text-slate-400');
+    const b=$('nav-'+n);b.className='rounded-r2 flex flex-col items-center justify-center gap-0.5 text-sm font-semibold '+(n===t?'bg-soft text-ink':'text-mut');
+    if(n===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
+  if(t==='look')renderLook();
   if(t==='training')render();
   if(t==='analytics'){fillSelects();analytics()}
   if(t==='history'){fillSelects();history_()}
@@ -423,11 +489,24 @@ function fillSelects(){
 
 // ---------- Training ----------
 function renderPlanBar(){
-  const on='bg-emerald-500 text-slate-950 shadow',off='text-slate-400';
-  $('planbar').innerHTML=Object.keys(S.plans).filter(k=>S.plans[k].visible!==false||k===S.ap).map(k=>`<button onclick="switchPlan('${k}')" class="flex-1 shrink-0 py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${k===S.ap?on:off}">${esc(S.plans[k].name)}</button>`).join('');
+  $('planbar').innerHTML=Object.keys(S.plans).filter(k=>S.plans[k].visible!==false||k===S.ap).map(k=>`<button onclick="switchPlan('${k}')" aria-pressed="${k===S.ap}" class="flex-1 shrink-0 h-12 px-3 rounded-r2 border-2 font-semibold whitespace-nowrap ${k===S.ap?'border-ac bg-soft':'border-line'}">${esc(S.plans[k].name)}</button>`).join('');
 }
 function switchPlan(k){S.ap=k;wr(K.A,k);renderPlanBar();render()}
-function onDate(){S.date=$('dateIn').value||iso();$('hdate').textContent=S.date===iso()?'Heute ('+dde(S.date)+')':dde(S.date);updateDateButton();render()}
+const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MO=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const dayD=d=>+d.slice(8)+'. '+MO[+d.slice(5,7)-1]+(d.slice(0,4)===iso().slice(0,4)?'':' '+d.slice(0,4)); // 3. Dezember
+const longD=d=>WD[new Date(d+'T12:00:00').getDay()]+', '+dayD(d);
+function onDate(){S.date=$('dateIn').value||iso();showDate();render()}
+function showDate(){
+  const now=S.date===iso();$('hdate').textContent=now?'Heute':dayD(S.date);
+  $('dateButtonText').textContent=now?longD(S.date):WD[new Date(S.date+'T12:00:00').getDay()];
+}
+// Woche des gewählten Tages, Punkt = trainiert
+function renderWeek(){
+  const mo=weekKey(S.date),on=new Set(S.logs.map(l=>l.date));
+  $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=addDays(mo,i),sel=d===S.date;
+    return `<button onclick="selectCalendarDate('${d}')" aria-label="${longD(d)}${on.has(d)?', trainiert':''}" aria-pressed="${sel}" class="h-[60px] rounded-r2 flex flex-col items-center justify-center gap-px ${sel?'bg-soft text-ink':'text-mut'}"><span class="text-[13px]">${WD[(i+1)%7].slice(0,2)}</span><span class="text-lg leading-tight font-bold">${+d.slice(8)}</span><span class="w-1.5 h-1.5 rounded-full ${on.has(d)?'bg-ac':''}"></span></button>`}).join('');
+}
 // Nach Mitternacht auf den neuen Tag springen, sofern "Heute" gewählt war und kein Eintrag offen ist
 let dayShown=iso();
 function checkDay(){
@@ -438,10 +517,6 @@ function checkDay(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
 let calendarYear=null,calendarMonth=null;
-function updateDateButton(){
-  if(!$('dateButtonText'))return;
-  $('dateButtonText').textContent=S.date===iso()?'Heute · '+dde(S.date):dde(S.date);
-}
 function openCalendar(){
   const d=new Date(S.date+'T12:00:00');
   calendarYear=d.getFullYear();calendarMonth=d.getMonth();
@@ -458,21 +533,20 @@ function selectCalendarDate(date){
 function selectCalendarToday(){selectCalendarDate(iso())}
 function renderCalendar(){
   if(calendarYear===null||calendarMonth===null)return;
-  const monthNames=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-  $('calendarTitle').textContent=monthNames[calendarMonth]+' '+calendarYear;
+  $('calendarTitle').textContent=MO[calendarMonth]+' '+calendarYear;
   const first=new Date(calendarYear,calendarMonth,1,12);
   const days=new Date(calendarYear,calendarMonth+1,0).getDate();
   const offset=(first.getDay()+6)%7;
   const trained=new Map();
   S.logs.forEach(l=>trained.set(l.date,(trained.get(l.date)||0)+1));
-  const head=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>'<span class="text-[10px] font-bold text-slate-500 py-1">'+d+'</span>').join('');
+  const head=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>'<span class="text-[13px] font-bold text-mut py-1">'+d+'</span>').join('');
   let html=head;
   for(let i=0;i<offset;i++)html+='<span></span>';
   for(let day=1;day<=days;day++){
     const d=new Date(calendarYear,calendarMonth,day,12);
     const date=localISO(d),count=trained.get(date)||0,selected=date===S.date,today=date===iso();
-    const cls=selected?'bg-sky-400 text-slate-950 ring-2 ring-sky-300':today?'bg-slate-800 text-sky-300 ring-1 ring-sky-500/50':'text-slate-200';
-    html+='<button onclick="selectCalendarDate(\''+date+'\')" class="relative mx-auto h-9 w-9 rounded-full text-sm font-bold '+cls+'" '+(count?'aria-label="'+day+'. '+monthNames[calendarMonth]+': '+count+' '+(count===1?'Trainingseintrag':'Trainingseinträge')+'"':'')+'>'+day+(count?'<span class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full '+(selected?'bg-slate-950':'bg-emerald-400')+'"></span>':'')+'</button>';
+    const cls=selected?'bg-ac text-on ring-2 ring-ac':today?'bg-soft text-ink ring-1 ring-ac':'text-ink';
+    html+='<button onclick="selectCalendarDate(\''+date+'\')" class="relative mx-auto h-9 w-9 rounded-full text-sm font-bold '+cls+'" '+(count?'aria-label="'+day+'. '+MO[calendarMonth]+': '+count+' '+(count===1?'Trainingseintrag':'Trainingseinträge')+'"':'')+'>'+day+(count?'<span class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full '+(selected?'bg-on':'bg-ac')+'"></span>':'')+'</button>';
   }
   $('calendarGrid').innerHTML=html;
   const selectedCount=trained.get(S.date)||0;
@@ -482,7 +556,7 @@ function renderCalendar(){
 const openDatePicker=openCalendar,closeDatePicker=closeCalendar,shiftDateMonth=shiftCalendar;
 function toggleWarm(){
   const on=$('warm').checked;checkDay();$('warm').checked=on; // nach Mitternacht zählt der neue Tag
-  S.warm[S.date]=on;saveW();if(on)toast('Aufwärmen Schultern abgehakt! 💪');
+  S.warm[S.date]=on;saveW();
 }
 const entryFor=(d,n)=>{const m=S.logs.filter(l=>l.date===d&&lc(l.exercise)===lc(n));return m[m.length-1]||null};
 const lastBefore=(n,d)=>S.logs.filter(l=>lc(l.exercise)===lc(n)&&l.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
@@ -495,29 +569,37 @@ function sum(e){
   if(e.type==='time')return e.sets.map(s=>s.seconds+'s').join(' · ')+open;
   return e.sets.map(s=>toU(s.weight)+unit()).join(' → ')+' ('+e.sets.map(s=>s.reps).join('/')+' Wdh)'+open;
 }
+// Kurzform für Karten: "25 · 30 · 35 kg", ohne Gewicht die Wiederholungen
+function short(e){
+  const s=e.sets||[];if(!s.length)return '';
+  if(e.type==='time')return s.map(x=>x.seconds).join(' · ')+' s';
+  return s.some(x=>+x.weight)?s.map(x=>de(toU(x.weight))).join(' · ')+' '+unit():s.map(x=>de(x.reps)).join(' · ')+' Wdh.';
+}
+const CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
+const PLATE='<svg width="190" height="190" viewBox="0 0 190 190" aria-hidden="true" class="absolute -right-[62px] -top-[18px]"><g fill="none" stroke="currentColor"><circle cx="95" cy="95" r="86" stroke-width="14" opacity=".16"/><circle cx="95" cy="95" r="56" stroke-width="20" opacity=".13"/><circle cx="95" cy="95" r="17" stroke-width="9" opacity=".32"/></g></svg>';
+const isDone=e=>{const t=entryFor(S.date,e.name);return !!t&&!openN(t)};
+const lastTxt=n=>{const l=lastBefore(n,S.date);return l?'Zuletzt '+esc(short(l)):'Noch keine Daten'};
+// Nächste offene Übung im Plan, -1 wenn alles geschafft ist
+const nextEx=(skip=-1)=>S.plans[S.ap].exercises.findIndex((e,i)=>i!==skip&&!isDone(e));
 function render(){
-  const pl=S.plans[S.ap];let done=0;
-  $('warm').checked=!!S.warm[S.date];
-  $('list').innerHTML=pl.exercises.map((e,i)=>{
-    const t=entryFor(S.date,e.name),part=openN(t)>0;if(t&&!part)done++;
-    const last=lastBefore(e.name,S.date);
-    const sub=t?`<p class="text-xs font-semibold ${part?'text-amber-300':'text-emerald-400'} mt-1">${esc(sum(t))}</p>`
-      :last?`<p class="text-xs text-slate-400 mt-1">Letztes Mal (${sd(last.date)}): <span class="text-slate-300 font-medium">${esc(sum(last))}</span></p>`
-      :`<p class="text-xs text-slate-500 mt-1">Noch keine Daten – Tippen zum Starten</p>`;
-    const note=t&&t.note?`<span class="inline-block mt-1.5 text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/25 px-2 py-0.5 rounded-md">📝 ${esc(t.note)}</span>`:'';
-    return `<div onclick="openLog(${i})" class="card rounded-2xl p-3.5 cursor-pointer active:scale-[0.99] ${part?'border-amber-500/25':t?'border-emerald-500/40 bg-emerald-950/20':''}">
-      <div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0">
-        <div ${t?`onclick="event.stopPropagation();resetDone(${i})" title="Zurücksetzen"`:''} class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${part?'bg-amber-500/15 text-amber-300':t?'bg-emerald-500 text-slate-950':'bg-slate-800 border border-slate-700 text-slate-400'}">${t&&!part?'✓':i+1}</div>
-        <div class="min-w-0">${e.group?`<p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${e.group}</p>`:''}<div class="flex items-center gap-2"><h3 class="text-sm font-bold truncate">${esc(e.name)}</h3>${e.type==='time'?'<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">Zeit</span>':''}</div>${sub}${note}</div>
-      </div><div class="p-2 rounded-xl bg-slate-800/60 text-slate-400 shrink-0 text-sm">${t?'✎':'＋'}</div></div></div>`;
-  }).join('');
-  if(!pl.exercises.length)$('list').innerHTML='<p class="text-center text-xs text-slate-500 py-8">Dieser Plan ist noch leer – über ⚙️ Übungen hinzufügen.</p>';
-  const tot=pl.exercises.length;
-  $('ptext').textContent=done+' / '+tot+' erledigt';
-  $('pbar').style.width=(tot?Math.round(done/tot*100):0)+'%';
+  const ex=S.plans[S.ap].exercises,done=ex.filter(isDone).length,nx=nextEx();
+  $('warm').checked=!!S.warm[S.date];renderWeek();
+  $('list').innerHTML=ex.map((e,i)=>{
+    const t=entryFor(S.date,e.name),open=openN(t),d=t&&!open,n=t?t.sets.length:0;
+    const sub=d?esc(short(t)):t?`${n-open} von ${n} Sätzen`:lastTxt(e.name);
+    return `<div class="card flex items-center gap-3 px-3.5 min-h-[68px]"><button onclick="${t?'resetDone':'openLog'}(${i})" ${t?'title="Zurücksetzen" aria-label="'+esc(e.name)+' zurücksetzen"':'tabindex="-1" aria-hidden="true"'} class="dot${d?' on':''}">${d?CHECK:i+1}</button>
+      <button onclick="openLog(${i})" class="flex-1 min-w-0 self-stretch py-2.5 text-left flex items-center gap-2"><span class="flex-1 min-w-0"><h3 class="text-[17px] leading-tight font-semibold break-words">${esc(e.name)}</h3><span class="block text-[15px] ${t&&open?'text-warn':'text-mut'}">${sub}</span>${t&&t.note?`<span class="block text-[15px] text-mut break-words">Notiz: ${esc(t.note)}</span>`:''}</span><span class="text-sm text-mut shrink-0">${e.group||''}</span></button></div>`;
+  }).join('')||'<p class="text-center text-mut py-8">Dieser Plan ist noch leer. Füge unten eine Übung hinzu.</p>';
+  $('ptext').textContent=done+' von '+ex.length+' geschafft';
+  $('pbar').innerHTML=ex.map(e=>`<span class="flex-1 h-2 rounded ${isDone(e)?'bg-ac':'bg-line'}"></span>`).join('');
+  $('next').classList.toggle('hidden',nx<0);
+  if(nx>=0){
+    $('next').onclick=()=>openLog(nx);
+    $('next').innerHTML=PLATE+`<span class="relative block font-semibold">Als Nächstes</span><span class="relative block text-[30px] leading-tight font-bold max-w-[270px] break-words">${esc(ex[nx].name)}</span><span class="relative block font-medium pb-3">${lastTxt(ex[nx].name)}</span><span class="relative inline-flex items-center h-11 px-5 rounded-r2 bg-on text-ac font-bold">Satz eintragen</span>`;
+  }
 }
 
-// ---------- Log-Modal ----------
+// ---------- Satz-Fenster ----------
 // Voreinstellungen für bekannte Geräte, solange an der Übung nichts eingestellt ist
 const DEFSTEP=[['beinpresse',{step:8,min:5,max:245}],['latzug',{step:5,min:10}],['rudern',{step:5,min:10}],['schulter seitlich heben',{step:5,min:5}]];
 const defStep=n=>(DEFSTEP.find(d=>d[0]===lc(n).trim())||[0,{step:stdStep()}])[1];
@@ -550,46 +632,106 @@ function openLog(i){
   S.en=ex.name;S.et=ex.type;
   const cur=entryFor(S.date,ex.name),last=lastUpTo(ex.name,S.date);
   S.eid=cur?cur.id:null;
-  $('mtitle').textContent=ex.name;
-  $('mcat').textContent=ex.type==='time'?'Haltezeit (Sekunden)':'Krafttraining (Sätze & Gewicht)';
-  $('gr').classList.toggle('hidden',ex.type==='time');$('stepRow').classList.toggle('hidden',ex.type==='time');
-  const tpl=cur||last;
-  $('mhint').textContent=cur?(last&&last.id!==cur.id?'Vorlage vom '+dde(last.date)+': '+sum(last):'Bearbeite Eintrag vom '+dde(cur.date)):last?'Vorlage vom '+dde(last.date)+': '+sum(last):'Erster Eintrag für diese Übung';
+  $('mtitle').textContent=ex.name;$('gr').classList.toggle('hidden',ex.type==='time');
+  const tpl=cur||last,prev=lastBefore(ex.name,S.date);
+  $('mhint').textContent=prev?'Am '+sd(prev.date)+': '+short(prev):'Erster Eintrag';
   if(tpl&&tpl.sets&&tpl.sets.length){S.sets=JSON.parse(JSON.stringify(tpl.sets));if(!cur)S.sets.forEach(s=>s.done=false)}
   else S.sets=ex.type==='time'?[{seconds:45},{seconds:45},{seconds:45}]:(unit()==='lb'?[30,45,55]:[15,20,25]).map(v=>({weight:toKg(v),reps:12}));
-  $('note').value=cur?(cur.note||''):'';
-  renderSets();$('logm').classList.remove('hidden');
+  $('note').value=cur?(cur.note||''):'';$('noteRow').classList.toggle('hidden',!$('note').value);$('more').classList.add('hidden');
+  S.base=(prev||{}).sets||[];const f=S.sets.findIndex(s=>!s.done);
+  $('logm').classList.remove('hidden');document.body.classList.add('logopen');pick(Math.max(0,f));
 }
-function closeLog(){$('logm').classList.add('hidden');render()}
+function closeLog(){$('logm').classList.add('hidden');document.body.classList.remove('logopen');render()}
+// Ein über die Zahl geöffneter Ziffernblock schließt zuerst
+function backLog(){if(S.pad){S.pad=false;S.buf=null;renderSets()}else closeLog()}
+function toggleNote(){if(!$('noteRow').classList.toggle('hidden'))$('note').focus()}
+const fields=()=>S.et==='time'?['seconds']:['weight','reps'];
+const show=(f,v)=>de(f==='weight'?toU(v):v);
+// Satz auswählen
+function pick(i){S.cur=i;S.foc=0;S.buf=null;S.pad=false;renderSets()}
+function renderStrip(){
+  $('sets').innerHTML=S.sets.map((s,i)=>`<button onclick="pick(${i})" aria-pressed="${i===S.cur}" class="flex-1 shrink-0 min-w-[4.5rem] h-16 px-1 rounded-r2 border-2 ${i===S.cur?'border-ac':'border-transparent'} ${s.done?'bg-soft':'bg-card'}"><span class="block text-[13px] font-semibold ${s.done?'':'text-mut'}">${s.done?'Fertig':'Satz '+(i+1)}</span><span class="block text-[17px] font-bold whitespace-nowrap">${esc(S.et==='time'?show('seconds',s.seconds)+' s':show('weight',s.weight)+' × '+show('reps',s.reps))}</span></button>`).join('');
+}
 function renderSets(){
-  const time=S.et==='time';
-  $('sets').innerHTML=S.sets.map((s,i)=>{
-    const field=time
-      ?`<button onclick="adj(${i},'seconds',-1)" class="b w-9 h-9">−5</button><input type="number" inputmode="numeric" value="${esc(s.seconds)}" onchange="setv(${i},'seconds',this.value)" class="inp w-16 h-9 text-sm text-emerald-400"><button onclick="adj(${i},'seconds',1)" class="b w-9 h-9">+5</button>`
-      :`<button onclick="adj(${i},'weight',-1)" class="b w-7 h-9">−</button><input type="number" step="any" inputmode="decimal" value="${esc(toU(s.weight))}" onchange="setv(${i},'weight',this.value)" class="inp w-12 h-9 text-xs">
-        <button onclick="adj(${i},'weight',1)" class="b w-7 h-9">+</button><span class="w-1"></span>
-        <button onclick="adj(${i},'reps',-1)" class="b w-6 h-9 text-xs">−</button><input type="number" inputmode="numeric" value="${esc(s.reps)}" onchange="setv(${i},'reps',this.value)" class="inp w-9 h-9 text-xs text-emerald-400"><button onclick="adj(${i},'reps',1)" class="b w-6 h-9 text-xs">+</button>`;
-    return `<div class="flex items-center gap-1.5 p-2 rounded-2xl border ${s.done?'bg-emerald-950/40 border-emerald-500/50':'bg-slate-950 border-slate-800'}">
-      <span class="w-5 text-center text-xs font-bold ${s.done?'text-emerald-400':'text-slate-400'}">${s.done?'✓':i+1}</span>
-      <div class="flex-1 flex items-center justify-center gap-1 min-w-0">${field}</div>
-      <button onclick="tog(${i})" class="px-2 h-9 rounded-xl text-[11px] font-extrabold ${s.done?'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40':'bg-emerald-500 text-slate-950'}">${s.done?'✓ OK':'OK'}</button>
-      ${S.sets.length>1?`<button onclick="delSet(${i})" class="text-slate-500 px-0.5">✕</button>`:''}</div>`;
-  }).join('');
+  S.cur=Math.max(0,Math.min(S.cur,S.sets.length-1));
+  const s=S.sets[S.cur]||{},all=S.sets.every(x=>x.done),mode=S.pad?'block':S.look.input;
+  renderStrip();const box=$('sets'),a=box.children[S.cur];
+  if(a&&(a.offsetLeft<box.scrollLeft+box.offsetLeft||a.offsetLeft+a.offsetWidth>box.scrollLeft+box.offsetLeft+box.clientWidth))box.scrollLeft=a.offsetLeft-box.offsetLeft;
+  $('entry').innerHTML=mode==='block'?padHtml(s):fields().map(f=>mode==='rad'?wheelHtml(f,s):keysHtml(f,s)).join('');
+  if(mode==='rad')fields().forEach(f=>{const w=$('wh_'+f);w.scrollLeft=WH[f].i*92});
+  $('undoBtn').classList.toggle('hidden',!s.done);$('undoBtn').textContent='Satz '+(S.cur+1)+' wieder öffnen';
+  $('delBtn').classList.toggle('hidden',S.sets.length<2);$('delBtn').textContent='Satz '+(S.cur+1)+' löschen';
+  const nx=all?nextEx(S.plans[S.ap].exercises.findIndex(e=>e.name===S.en)):-1,o=S.sets.findIndex(x=>!x.done);
+  $('fin').textContent=all?(nx<0?'Training fertig':'Weiter: '+S.plans[S.ap].exercises[nx].name):s.done?'Weiter zu Satz '+(o+1):'Satz '+(S.cur+1)+' fertig';
+}
+// Satz abhaken und zum nächsten offenen, danach zur nächsten Übung
+function finish(){
+  if(S.sets.every(x=>x.done)){
+    const n=S.en,nx=nextEx(S.plans[S.ap].exercises.findIndex(e=>e.name===n));persist();
+    if(nx<0){closeLog();toast('Training fertig, alles gespeichert! ✓')}else openLog(nx);return;
+  }
+  if(!S.sets[S.cur].done)tog(S.cur);
+  const o=S.sets.findIndex(x=>!x.done);pick(o<0?S.cur:o);
+}
+const UN={weight:()=>unit(),reps:()=>'Wiederholungen',seconds:()=>'Sekunden'};
+const stepHint=f=>f==='seconds'?'5-Sekunden-Schritte':(c=>c.steps?'Eigene Stufen':de(cfgU(c).step)+'-'+unit()+'-Schritte')(stepCfg(exBy(S.en)||{name:S.en}));
+// Große Tasten
+function keysHtml(f,s){
+  const u=UN[f](),b=S.base[Math.min(S.cur,S.base.length-1)],btn=(d,t,l)=>`<button onclick="adj(S.cur,'${f}',${d})" aria-label="${u} ${l}" class="b shrink-0 w-[76px] h-[76px] text-[40px] leading-none" style="border-radius:var(--r)">${t}</button>`;
+  return `<div class="card flex-1 min-h-[150px] p-3.5 flex flex-col justify-center gap-2"><div class="flex items-center gap-1">${btn(-1,'−','verringern')}<button onclick="openPad(${fields().indexOf(f)})" aria-label="${u} eintippen" class="flex-1 min-w-0"><span class="inline-block font-num font-bold leading-none border-b-[3px] border-dotted border-line" style="font-size:${show(f,s[f]).length>4?52:72}px">${esc(show(f,s[f]))}</span><span class="block pt-1.5 font-semibold text-mut">${u}</span></button>${btn(1,'+','erhöhen')}</div>
+    <p class="text-center text-[15px] text-mut">${f==='reps'?(b?'Zuletzt '+esc(show(f,b[f])):'Zahl antippen zum Eintippen'):stepHint(f)+', Zahl antippen zum Eintippen'}</p></div>`;
+}
+// Ziffernblock
+function openPad(i){S.foc=i;S.buf=null;S.pad=true;renderSets()}
+function focusF(i){S.foc=i;S.buf=null;renderSets()}
+function quick(f){
+  if(f==='reps')return [8,10,12,15];if(f==='seconds')return [30,45,60,90];
+  const b=+(S.base[Math.min(S.cur,S.base.length-1)]||S.sets[S.cur]).weight||0,n=stepW(S.en,b,1);
+  return [...new Set([stepW(S.en,b,-1),b,n,stepW(S.en,n,1)])];
+}
+function padHtml(s){
+  const fs=fields(),f=fs[S.foc]||fs[0],same=(a,b)=>Math.abs(a-b)<.005;
+  return `<div class="flex gap-2">${fs.map((x,i)=>`<button onclick="focusF(${i})" aria-pressed="${x===f}" class="card flex-1 min-w-0 h-24 border-[3px] ${x===f?'border-ac':'border-card'}"><span class="block font-num text-[50px] leading-none font-bold">${esc(x===f&&S.buf!==null?S.buf||'0':show(x,s[x]))}</span><span class="block font-semibold text-mut">${UN[x]()}</span></button>`).join('')}</div>
+    <div class="flex gap-1.5">${quick(f).map(v=>`<button onclick="setv(S.cur,'${f}',${toU(v,f==='weight'?unit():'')})" class="flex-1 min-w-0 h-11 rounded-r2 border-2 font-semibold ${same(v,+s[f])?'border-ac bg-soft':'border-line'}">${show(f,v)}</button>`).join('')}</div>
+    <div class="flex-1 min-h-[212px] grid grid-cols-3 gap-1.5" style="grid-auto-rows:1fr">${['1','2','3','4','5','6','7','8','9',',','0','<'].map(k=>`<button onclick="key('${k}')" aria-label="${k==='<'?'Letzte Ziffer löschen':k===','?'Komma':k}" class="bg-card rounded-r2 min-h-12 text-[26px] font-semibold active:bg-soft">${k==='<'?'⌫':k}</button>`).join('')}</div>`;
+}
+function key(k){
+  const f=fields()[S.foc]||fields()[0];let b=S.buf===null?'':S.buf;
+  if(k==='<')b=(S.buf===null?show(f,S.sets[S.cur][f]):b).slice(0,-1);
+  else if(k===',')b=(b||'0')+',';
+  else b=(b==='0'?'':b)+k;
+  if(!(f==='weight'?/^\d{0,4}(,\d{0,2})?$/:/^\d{0,4}$/).test(b))return;
+  setv(S.cur,f,b.replace(',','.'));S.buf=b;renderSets();
+}
+// Schieberad: alle Stufen nebeneinander, ein freies Gewicht wird einsortiert
+const WH={};
+function wheelVals(f,cur){
+  if(f!=='weight'){const st=f==='reps'?1:5,a=Array.from({length:Math.max(f==='reps'?51:61,Math.ceil(cur/st)+1)},(_,i)=>i*st);return a.includes(cur)?a:[...a,cur].sort((x,y)=>x-y)}
+  const c=stepCfg(exBy(S.en)||{name:S.en}),a=[c.steps?c.steps[0]:c.min||0];
+  while(a.length<400){const l=a[a.length-1],n=nextStep(c,l,1);if(n<=l||(a.length>100&&l>cur))break;a.push(n)}
+  return a.some(v=>Math.abs(v-cur)<EPS)?a:[...a,cur].sort((x,y)=>x-y);
+}
+function wheelHtml(f,s){
+  const cur=+s[f]||0,v=wheelVals(f,cur),i=v.findIndex(x=>Math.abs(x-cur)<EPS);WH[f]={v,i};
+  return `<div class="card flex-1 min-h-[150px] overflow-hidden flex flex-col justify-center gap-1"><p class="text-center font-semibold text-mut">${UN[f]()}</p><div class="relative"><span class="absolute left-1/2 top-0 -ml-[52px] w-[104px] h-full bg-soft rounded-r2" aria-hidden="true"></span><div id="wh_${f}" onscroll="onWheel('${f}')" class="wheel hs">${v.map((x,j)=>`<button onclick="spin('${f}',${j})" class="font-num font-bold${j===i?' on':''}">${show(f,x)}</button>`).join('')}</div></div><p class="text-center text-[15px] text-mut">Wischen oder antippen${f==='reps'?'':', '+stepHint(f)}</p></div>`;
+}
+function spin(f,j){$('wh_'+f).scrollTo({left:j*92,behavior:'smooth'})}
+// Zeichnet nur die Übersicht neu, damit das Wischen weiterläuft
+function onWheel(f){
+  const el=$('wh_'+f),w=WH[f],i=Math.max(0,Math.min(w.v.length-1,Math.round(el.scrollLeft/92)));if(i===w.i)return;
+  el.children[w.i].classList.remove('on');el.children[i].classList.add('on');w.i=i;
+  S.sets[S.cur][f]=w.v[i];if(S.eid)persist();renderStrip();
 }
 function adj(i,f,dir){
   const cur=parseFloat(S.sets[i][f])||0;
   S.sets[i][f]=f==='weight'?stepW(S.en,cur,dir):f==='reps'?Math.max(0,cur+dir):Math.max(0,cur+dir*5);
   if(S.eid)persist();renderSets();
 }
-// Nur das Feld aktualisieren: Neuzeichnen würde den Knopf entfernen, dessen Antippen die Eingabe gerade beendet
-function setv(i,f,v){
-  v=Math.max(0,parseFloat(v)||0);S.sets[i][f]=f==='weight'?toKg(v):v;if(S.eid)persist();
-  $('sets').children[i].querySelectorAll('input')[f==='reps'?1:0].value=f==='weight'?toU(S.sets[i][f]):v;
-}
+function setv(i,f,v){v=Math.max(0,parseFloat(v)||0);S.sets[i][f]=f==='weight'?toKg(v):v;S.buf=null;if(S.eid)persist();renderSets()}
 function allReps(n){S.sets.forEach(s=>s.reps=n);if(S.eid)persist();renderSets();toast('Wdh. auf '+n+' gesetzt')}
 function addSet(){
   const l=S.sets[S.sets.length-1];
-  S.sets.push(S.et==='time'?{seconds:l?+l.seconds||45:45,done:false}:{weight:l?+l.weight||0:15,reps:l?+l.reps||12:12,done:false});if(S.eid)persist();renderSets();
+  S.sets.push(S.et==='time'?{seconds:l?+l.seconds||45:45,done:false}:{weight:l?+l.weight||0:15,reps:l?+l.reps||12:12,done:false});if(S.eid)persist();pick(S.sets.length-1);
 }
 function delSet(i){
   if(S.sets.length<=1)return;const [d]=S.sets.splice(i,1);
@@ -609,16 +751,10 @@ function tog(i){
   const on=!S.sets[i].done;S.sets[i].done=on;
   if(S.sets.some(s=>s.done))persist();else if(S.eid)dropCurrent();
   renderSets();
-  if(on){toast('Satz '+(i+1)+' gespeichert! ✓');if(S.date===iso())startT(tSec)}else toast('Satz '+(i+1)+' zurückgesetzt.');
+  if(on&&S.date===iso())startT(tSec);
 }
-function saveEntry(pause){
-  const any=S.sets.some(x=>x.done);
-  if(!any&&!S.eid){closeLog();toast('Kein Satz abgehakt – nichts gespeichert',true);return}
-  persist();const n=S.en;closeLog();toast(n+' gespeichert! ✓');
-  if(pause&&any&&S.date===iso())startT(tSec);
-}
-function allDone(){S.sets.forEach(x=>x.done=true);persist();renderSets();toast('Alle Sätze abgehakt ✓')}
-function allNone(){S.sets.forEach(x=>x.done=false);if(S.eid)dropCurrent();renderSets();toast('Alle Sätze abgewählt')}
+function allDone(){S.sets.forEach(x=>x.done=true);persist();renderSets()}
+function allNone(){S.sets.forEach(x=>x.done=false);if(S.eid)dropCurrent();pick(0)}
 function resetDone(i){
   const ex=S.plans[S.ap].exercises[i],e=ex&&entryFor(S.date,ex.name);if(!e)return;
   confirmBox('"'+ex.name+'" zurücksetzen?','Der Eintrag vom '+dde(S.date)+' wird gelöscht und die Übung gilt wieder als offen.',()=>{
@@ -628,7 +764,7 @@ function removeFromPlan(){
   const pl=S.plans[S.ap],n=S.en;
   if(pl.exercises.length<=1)return toast('Mindestens eine Übung muss im Plan bleiben.',true);
   confirmBox('"'+n+'" entfernen?','Die Übung wird aus '+pl.name+' entfernt. Gespeicherte Werte im Verlauf bleiben erhalten.',()=>{
-    pl.exercises=pl.exercises.filter(e=>lc(e.name)!==lc(n));savePlans();$('logm').classList.add('hidden');render();toast('"'+n+'" aus dem Plan entfernt.');
+    pl.exercises=pl.exercises.filter(e=>lc(e.name)!==lc(n));savePlans();closeLog();toast('"'+n+'" aus dem Plan entfernt.');
   });
 }
 const savePlans=saveP;
@@ -699,6 +835,7 @@ function addEx(){
     pl.exercises.push(x);
   }
   saveP();$('addm').classList.add('hidden');render();
+  if(!$('logm').classList.contains('hidden'))renderSets(); // neue Stufen gelten sofort
   if(!$('manm').classList.contains('hidden'))renderManage();
   toast('"'+n+'" '+(e?'gespeichert ✓':'hinzugefügt.'));
 }
@@ -713,23 +850,23 @@ const firstVis=()=>Object.keys(S.plans).find(k=>S.plans[k].visible!==false)||Obj
 const exInfo=e=>[e.group,e.type==='time'?'Zeit':stepText(stepCfg(e))].filter(Boolean).join(' · ');
 function renderManage(){
   if(!S.plans[S.me])S.me=S.ap;
-  $('planl').innerHTML=Object.keys(S.plans).map(k=>{const p=S.plans[k];return `<div class="flex items-center gap-2 bg-slate-950 border ${k===S.me?'border-emerald-500/50':'border-slate-800'} rounded-xl p-2.5">
-    <input type="checkbox" ${p.visible!==false?'checked':''} onchange="planVis('${k}',this.checked)" class="w-4 h-4 accent-emerald-500 shrink-0" title="Oben anzeigen">
+  $('planl').innerHTML=Object.keys(S.plans).map(k=>{const p=S.plans[k];return `<div class="flex items-center gap-2 bg-card border ${k===S.me?'border-ac':'border-line'} rounded-r2 p-2.5">
+    <input type="checkbox" ${p.visible!==false?'checked':''} onchange="planVis('${k}',this.checked)" class="w-4 h-4 accent-ac shrink-0" title="Oben anzeigen">
     <input value="${esc(p.name)}" onchange="planName('${k}',this.value)" class="flex-1 min-w-0 bg-transparent text-sm font-semibold focus:outline-none">
-    <button onclick="S.me='${k}';renderManage()" class="b px-2 h-8 text-[11px] ${k===S.me?'text-emerald-400':''}">Übungen</button>
-    <button onclick="delPlan('${k}')" class="b w-8 h-8 text-xs text-rose-400">✕</button></div>`}).join('');
+    <button onclick="S.me='${k}';renderManage()" class="b px-3 h-11 text-[13px] ${k===S.me?'text-ac':''}">Übungen</button>
+    <button onclick="delPlan('${k}')" class="b w-9 h-11 text-sm text-bad">✕</button></div>`}).join('');
   const pl=S.plans[S.me];
   $('msub').textContent='Übungen von „'+pl.name+'“';
-  $('manl').innerHTML=pl.exercises.map((e,i)=>`<div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[11px] text-slate-400 line-clamp-2">${esc(exInfo(e))}</p></div>
-    <button onclick="openEdit(S.plans[S.me].exercises[${i}].name)" class="b w-8 h-8 text-xs" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
-    <button onclick="mv(${i},-1)" class="b w-8 h-8 text-xs">▲</button><button onclick="mv(${i},1)" class="b w-8 h-8 text-xs">▼</button><button onclick="rm(${i})" class="b w-8 h-8 text-xs text-rose-400">✕</button></div>`).join('')
-    +`<button onclick="openAdd(S.me)" class="w-full py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold border border-slate-700">＋ Übung hinzufügen</button>`
-    +(pl.exercises.length>1?`<button onclick="sortPlan()" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">Nach Muskelgruppen sortieren</button>`:'');
+  $('manl').innerHTML=pl.exercises.map((e,i)=>`<div class="flex items-center gap-1 bg-card border border-line rounded-r2 p-2.5">
+    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[13px] text-mut line-clamp-2">${esc(exInfo(e))}</p></div>
+    <button onclick="openEdit(S.plans[S.me].exercises[${i}].name)" class="b w-9 h-11 flex items-center justify-center" title="Bearbeiten" aria-label="Bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button>
+    <button onclick="mv(${i},-1)" class="b w-9 h-11 text-sm">▲</button><button onclick="mv(${i},1)" class="b w-9 h-11 text-sm">▼</button><button onclick="rm(${i})" class="b w-9 h-11 text-sm text-bad">✕</button></div>`).join('')
+    +`<button onclick="openAdd(S.me)" class="w-full py-2.5 rounded-r2 bg-soft text-ac text-sm font-bold border border-line">＋ Übung hinzufügen</button>`
+    +(pl.exercises.length>1?`<button onclick="sortPlan()" class="w-full py-2.5 rounded-r2 bg-soft text-ink text-sm font-bold border border-line">Nach Muskelgruppen sortieren</button>`:'');
   const inPlan=new Set(allEx()),rest=S.ex.filter(e=>!inPlan.has(e)&&S.logs.some(l=>l.exId===e.id));
-  $('restl').innerHTML=!rest.length?'':'<p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Nur im Verlauf</p>'+rest.map(e=>`<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5 mb-2">
-    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[11px] text-slate-400 line-clamp-2">${esc(exInfo(e))}</p></div>
-    <button onclick="openEdit(S.ex.find(e=>e.id==='${e.id}').name)" class="b w-8 h-8 text-xs" title="Bearbeiten" aria-label="Bearbeiten">✎</button></div>`).join('');
+  $('restl').innerHTML=!rest.length?'':'<p class="text-[13px] font-bold text-mut mb-2">Nur im Verlauf</p>'+rest.map(e=>`<div class="flex items-center gap-2 bg-card border border-line rounded-r2 p-2.5 mb-2">
+    <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[13px] text-mut line-clamp-2">${esc(exInfo(e))}</p></div>
+    <button onclick="openEdit(S.ex.find(e=>e.id==='${e.id}').name)" class="b w-9 h-11 flex items-center justify-center" title="Bearbeiten" aria-label="Bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button></div>`).join('');
 }
 function planVis(k,on){
   const vis=Object.keys(S.plans).filter(x=>x!==k&&S.plans[x].visible!==false).length;
@@ -818,14 +955,15 @@ function analytics(){
   Object.keys(CH).forEach(k=>{CH[k].destroy();delete CH[k]});
   S.cards.forEach(c=>{if(c.kind==='chart'){const m=metsFor(c.ex,c);if(!m.some(x=>x[0]===c.met))c.met=m[0][0]}});
   $('cards').innerHTML=S.cards.map(c=>{
-    if(c.kind==='freq')return `<div class="card rounded-2xl p-4"><div class="flex items-start justify-between gap-2 mb-3"><div><h3 class="text-sm font-bold">Trainingsfrequenz</h3><p id="fsub" class="text-xs text-slate-400"></p></div><button onclick="openSet('${c.id}')" class="text-slate-400 px-2 py-1 text-sm" title="Einstellungen">⚙️</button></div><div id="fkpi" class="grid grid-cols-3 gap-2 mb-3"></div><div id="fgrid"></div></div>`;
+    if(c.kind==='freq')return `<div class="card rounded-box p-4"><div class="flex items-start justify-between gap-2 mb-3"><div><h3 class="text-sm font-bold">Trainingsfrequenz</h3><p id="fsub" class="text-sm text-mut"></p></div><button onclick="openSet('${c.id}')" class="w-11 h-11 shrink-0 flex items-center justify-center" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div><div id="fkpi" class="grid grid-cols-3 gap-2 mb-3"></div><div id="fgrid"></div></div>`;
     const mets=metsFor(c.ex,c);
-    return `<div class="card rounded-2xl p-4 space-y-3">
-      <div class="flex items-center gap-2"><select onchange="cardSet('${c.id}','ex',this.value)" class="flex-1 min-w-0 bg-slate-950 text-white text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-700">${exOpts(c.ex)}</select><button onclick="openSet('${c.id}')" class="text-slate-400 px-1.5 py-2 text-sm" title="Einstellungen">⚙️</button><button onclick="delCard('${c.id}')" class="text-slate-500 px-2 py-2 text-sm" title="Diagramm entfernen">✕</button></div>
-      <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">${TF.map(t=>`<button onclick="cardSet('${c.id}','tf','${t[0]}')" class="py-1.5 rounded-lg text-xs font-semibold ${c.tf===t[0]?'bg-slate-800 text-white shadow':'text-slate-400'}">${t[1]}</button>`).join('')}</div>
-      <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fit,minmax(5.2rem,1fr))">${mets.map(m=>`<button onclick="cardSet('${c.id}','met','${m[0]}')" class="py-2 rounded-lg text-[11px] font-bold border ${c.met===m[0]?'bg-emerald-500/15 text-emerald-400 border-emerald-500/40':'text-slate-400 border-slate-800'}">${m[1]}</button>`).join('')}</div>
-      <div id="kp_${c.id}" class="grid grid-cols-3 gap-2"></div>
-      <div class="relative h-56 w-full"><canvas id="cv_${c.id}"></canvas></div></div>`}).join('');
+    return `<div class="card rounded-box p-4 space-y-3">
+      <div class="flex items-center gap-2"><select onchange="cardSet('${c.id}','ex',this.value)" aria-label="Übung" class="flex-1 min-w-0 h-12 bg-card font-semibold px-3 rounded-r2 border-2 border-line">${exOpts(c.ex)}</select><button onclick="openSet('${c.id}')" class="w-11 h-11 shrink-0 flex items-center justify-center" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button><button onclick="delCard('${c.id}')" class="w-11 h-11 shrink-0 flex items-center justify-center text-mut" title="Diagramm entfernen" aria-label="Diagramm entfernen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="bg_${c.id}"></div>
+      <div class="relative h-56 w-full"><canvas id="cv_${c.id}"></canvas></div>
+      <div class="grid grid-cols-4 gap-1">${TF.map(t=>`<button onclick="cardSet('${c.id}','tf','${t[0]}')" aria-pressed="${c.tf===t[0]}" class="h-11 rounded-r2 text-[15px] font-semibold ${c.tf===t[0]?'bg-soft':'text-mut'}">${t[1]}</button>`).join('')}</div>
+      <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fit,minmax(5.6rem,1fr))">${mets.map(m=>`<button onclick="cardSet('${c.id}','met','${m[0]}')" aria-pressed="${c.met===m[0]}" class="min-h-12 px-1 rounded-r2 text-[15px] leading-tight font-semibold border-2 ${c.met===m[0]?'border-ac bg-soft':'border-line'}">${m[1]}</button>`).join('')}</div>
+      <div id="kp_${c.id}" class="grid grid-cols-3 gap-2"></div></div>`}).join('');
   S.cards.forEach(c=>c.kind==='freq'?freq():drawChart(c));
   bindDrag($('cards'));renderOrder();
   scrollTo(0,y0);
@@ -834,10 +972,10 @@ function analytics(){
 function openOrder(){$('orderm').classList.remove('hidden');renderOrder()}
 function closeOrder(){$('orderm').classList.add('hidden')}
 function renderOrder(){
-  $('obar').innerHTML='<span class="flex items-center gap-2 text-sm font-bold"><span class="text-slate-500">⠿</span>Reihenfolge der Diagramme</span><span class="text-xs text-slate-400">'+S.cards.length+' ›</span>';
+  $('obar').innerHTML='<span class="flex items-center gap-2 text-sm font-bold"><span class="text-mut">⠿</span>Reihenfolge der Diagramme</span><span class="text-sm text-mut">'+S.cards.length+' ›</span>';
   $('olist').innerHTML=S.cards.map((c,i)=>{
     const name=c.kind==='freq'?'Trainingsfrequenz':esc(c.ex),sub=c.kind==='freq'?fcfg(c).weeks+' Wochen':esc((metsFor(c.ex,c).find(m=>m[0]===c.met)||[])[1]||'');
-    return '<div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2"><button onclick="goCard('+i+')" class="flex items-center gap-2.5 flex-1 min-w-0 text-left px-1.5 py-1"><span class="text-slate-600 text-lg leading-none">⠿</span><span class="flex-1 min-w-0 truncate text-sm font-bold">'+name+'</span><span class="text-[11px] text-slate-400">'+sub+'</span></button><button onclick="moveCard('+i+',-1)" aria-label="Nach oben" title="Nach oben" '+(i===0?'disabled':'')+' class="w-9 h-9 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-30">↑</button><button onclick="moveCard('+i+',1)" aria-label="Nach unten" title="Nach unten" '+(i===S.cards.length-1?'disabled':'')+' class="w-9 h-9 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-30">↓</button><button onclick="delCardAt('+i+')" aria-label="'+(c.kind==='freq'?'Trainingsfrequenz':'Diagramm')+' entfernen" title="Entfernen" class="w-9 h-9 rounded-lg bg-slate-800 text-rose-300">✕</button></div>'}).join('');
+    return '<div class="flex items-center gap-1.5 bg-card border border-line rounded-r2 px-2 py-2"><button onclick="goCard('+i+')" class="flex items-center gap-2.5 flex-1 min-w-0 text-left px-1.5 py-1"><span class="text-mut text-lg leading-none">⠿</span><span class="flex-1 min-w-0"><span class="block truncate font-semibold">'+name+'</span><span class="block text-[13px] text-mut">'+sub+'</span></span></button><button onclick="moveCard('+i+',-1)" aria-label="Nach oben" title="Nach oben" '+(i===0?'disabled':'')+' class="w-9 h-9 rounded-lg bg-soft text-ink disabled:opacity-30">↑</button><button onclick="moveCard('+i+',1)" aria-label="Nach unten" title="Nach unten" '+(i===S.cards.length-1?'disabled':'')+' class="w-9 h-9 rounded-lg bg-soft text-ink disabled:opacity-30">↓</button><button onclick="delCardAt('+i+')" aria-label="'+(c.kind==='freq'?'Trainingsfrequenz':'Diagramm')+' entfernen" title="Entfernen" class="w-9 h-9 rounded-lg bg-soft text-bad">✕</button></div>'}).join('');
   document.querySelectorAll('[data-add-freq]').forEach(b=>b.classList.toggle('hidden',S.cards.some(c=>c.kind==='freq')));
   bindDrag($('olist'));
 }
@@ -856,9 +994,9 @@ function openSet(id){S.setId=id;renderSet();$('setm').classList.remove('hidden')
 function closeSet(){$('setm').classList.add('hidden')}
 function renderSet(){
   const c=S.cards.find(x=>x.id===S.setId);if(!c)return closeSet();
-  const chk=(on,fn,lab,sub)=>`<label class="flex items-start gap-3 bg-slate-950 border border-slate-800 rounded-xl p-3"><input type="checkbox" ${on?'checked':''} onchange="${fn}" class="w-4 h-4 mt-0.5 accent-emerald-500 shrink-0"><span class="min-w-0"><span class="block text-sm font-semibold">${lab}</span>${sub?`<span class="block text-[11px] text-slate-400">${sub}</span>`:''}</span></label>`;
-  const sel=(lab,key,opts,cur)=>`<label class="flex items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl p-3"><span class="text-sm font-semibold">${lab}</span><select onchange="cardSet(S.setId,'${key}',+this.value)" class="bg-slate-900 text-sm font-bold px-3 py-1.5 rounded-lg border border-slate-700">${opts.map(o=>`<option value="${o}"${o==cur?' selected':''}>${o} Wochen</option>`).join('')}</select></label>`;
-  const h=t=>`<p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pt-2">${t}</p>`;
+  const chk=(on,fn,lab,sub)=>`<label class="flex items-start gap-3 bg-card border border-line rounded-r2 p-3"><input type="checkbox" ${on?'checked':''} onchange="${fn}" class="w-4 h-4 mt-0.5 accent-ac shrink-0"><span class="min-w-0"><span class="block text-sm font-semibold">${lab}</span>${sub?`<span class="block text-[13px] text-mut">${sub}</span>`:''}</span></label>`;
+  const sel=(lab,key,opts,cur)=>`<label class="flex items-center justify-between gap-3 bg-card border border-line rounded-r2 p-3"><span class="text-sm font-semibold">${lab}</span><select onchange="cardSet(S.setId,'${key}',+this.value)" class="bg-bg text-sm font-bold px-3 py-1.5 rounded-lg border border-line">${opts.map(o=>`<option value="${o}"${o==cur?' selected':''}>${o} Wochen</option>`).join('')}</select></label>`;
+  const h=t=>`<p class="text-[13px] font-bold text-mut pt-2">${t}</p>`;
   if(c.kind==='freq'){
     const f=fcfg(c);$('sett').textContent='Trainingsfrequenz';
     $('setb').innerHTML=h('Berechnung')+sel('Durchschnitt über …','avg',[2,4,6,8,10,12,26],f.avg)+sel('Raster zeigt …','weeks',[4,8,10,12,16,26],f.weeks)
@@ -910,21 +1048,24 @@ function drawChart(c){
     return Math.max(0,...ss.map(R))};
   const vals=rows.map(val),multi=M==='setR';
   const diff=vals.length>1?r1(vals[vals.length-1]-vals[0]):null;
-  const kp=(t,v,col)=>`<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400">${t}</p><p class="text-base font-extrabold ${col}">${v}</p></div>`;
+  const kp=(t,v,col)=>`<div class="bg-card border border-line rounded-r2 p-2.5 text-center"><p class="text-[13px] text-mut">${t}</p><p class="text-base font-extrabold ${col}">${v}</p></div>`;
   const kb=$('kp_'+c.id);kb.style.display=cf.kpi===false?'none':'';
-  kb.innerHTML=kp('Rekord (PR)',vals.length?Math.max(...vals)+un:'--','text-emerald-400')+kp('Entwicklung',diff===null?'--':(diff>0?'+':'')+diff+un,diff>0?'text-emerald-400':diff<0?'text-rose-400':'text-white')+kp('Einheiten',rows.length,'text-sky-400');
-  const pal=['#10b981','#38bdf8','#f59e0b','#f472b6','#a78bfa','#f87171'];
+  kb.innerHTML=kp('Rekord (PR)',vals.length?Math.max(...vals)+un:'--','text-ac')+kp('Entwicklung',diff===null?'--':(diff>0?'+':'')+diff+un,diff>0?'text-ac':diff<0?'text-bad':'text-white')+kp('Einheiten',rows.length,'text-ink');
+  // Neuester Wert groß, darunter der Unterschied zum Training davor
+  const last=vals[vals.length-1],pv=vals[vals.length-2],dv=r1(last-pv);
+  $('bg_'+c.id).innerHTML=vals.length?`<p class="font-num text-[60px] leading-none font-bold">${de(last)}<span class="text-[36px]">${un}</span></p><p class="pt-2 text-mut">${vals.length<2?'Erstes Training am '+sd(rows[0].date):(dv?(dv>0?'+':'−')+de(Math.abs(dv))+un:'Gleich geblieben')+' seit dem '+sd(rows[rows.length-2].date)}</p>`:'<p class="text-mut">Noch keine Daten</p>';
+  const t=theme(),pal=[t.ac,...(t.light?['#b45309','#7c3aed','#be185d','#0e7490','#57534e']:['#38bdf8','#f59e0b','#f472b6','#a78bfa','#f87171'])];
   const n=multi?Math.max(0,...rows.map(r=>setsOf(r).length)):1;
   const ds=multi?Array.from({length:n},(_,i)=>({label:'Satz '+(i+1),data:rows.map(r=>{const s=setsOf(r)[i];return s?R(s):null}),borderColor:pal[i%6],backgroundColor:pal[i%6],tension:.2,cubicInterpolationMode:'monotone',pointRadius:4,spanGaps:true}))
-    :[{label:MET[M][0],data:vals,borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.15)',fill:true,tension:.2,cubicInterpolationMode:'monotone',pointRadius:4,pointBackgroundColor:'#10b981'}];
+    :[{label:MET[M][0],data:vals,borderColor:t.ac,backgroundColor:t.soft,borderWidth:4,fill:true,tension:.2,cubicInterpolationMode:'monotone',pointRadius:5,pointBackgroundColor:t.ac}];
   const rv=multi?ds.flatMap(d=>d.data).filter(v=>v!==null):vals;
   let yr={};
   if(rv.length){const lo=Math.min(...rv),hi=Math.max(...rv),u=hi>=1000?100:hi>=100?10:hi>=30?5:1,pad=Math.max((hi-lo)*.5,hi*.1);
     yr.min=Math.max(0,Math.floor((lo-pad)/u)*u);yr.max=Math.max(Math.ceil((hi+pad)/u)*u,yr.min+u)}
   CH[c.id]=new Chart($('cv_'+c.id),{type:'line',data:{labels:rows.map(r=>sd(r.date)),datasets:ds},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
-      plugins:{legend:{display:multi,labels:{color:'#cbd5e1',boxWidth:10}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+un}}},
-      scales:{x:{ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#94a3b8',maxTicksLimit:6},grid:{color:'rgba(255,255,255,.05)'},min:yr.min,max:yr.max}}}});
+      plugins:{legend:{display:multi,labels:{color:t.ink,boxWidth:10}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+un}}},
+      scales:{x:{ticks:{color:t.mut},grid:{color:t.line+'55'}},y:{ticks:{color:t.mut,maxTicksLimit:6},grid:{color:t.line+'55'},min:yr.min,max:yr.max}}}});
 }
 // Karten gedrückt halten (ca. 0,4 s), dann ziehen und loslassen
 function bindDrag(box){
@@ -937,11 +1078,11 @@ function bindDrag(box){
       const center=mids[from]+dy;
       to=mids.filter((m,i)=>i!==from&&m<center).length;
       clr();const o=kids().filter(k=>k!==card);
-      if(to<o.length)o[to].style.boxShadow='0 -3px 0 #10b981';else if(o.length)o[o.length-1].style.boxShadow='0 3px 0 #10b981';
+      if(to<o.length)o[to].style.boxShadow='0 -3px 0 '+theme().ac;else if(o.length)o[o.length-1].style.boxShadow='0 3px 0 '+theme().ac;
     };
     const end=commit=>{
       clearTimeout(timer);timer=null;clearInterval(iv);if(!on)return;on=false;window.__d=Date.now();
-      card.style.transform='';card.style.zIndex='';card.classList.remove('ring-2','ring-emerald-500');clr();
+      card.style.transform='';card.style.zIndex='';card.classList.remove('ring-2','ring-ac');clr();
       if(commit&&to!==from){const m=S.cards.splice(from,1)[0];S.cards.splice(to,0,m);saveCards();analytics()}
     };
     card.addEventListener('pointerdown',e=>{
@@ -951,7 +1092,7 @@ function bindDrag(box){
         on=true;sy=ly;s0=scrollY;from=kids().indexOf(card);to=from;{const br=box.getBoundingClientRect(),cr=card.getBoundingClientRect();lo=br.top-cr.top;hi=br.bottom-cr.bottom}
         mids=kids().map(k=>{const r=k.getBoundingClientRect();return r.top+scrollY+r.height/2});
         try{card.setPointerCapture(e.pointerId)}catch(_){}
-        card.style.zIndex=30;card.classList.add('ring-2','ring-emerald-500');
+        card.style.zIndex=30;card.classList.add('ring-2','ring-ac');
         if(navigator.vibrate)navigator.vibrate(25);
         iv=setInterval(()=>{if(!modal){if(ly<110)scrollBy(0,-14);else if(ly>innerHeight-130)scrollBy(0,14)}upd()},16);
       },400);
@@ -983,17 +1124,17 @@ function freq(){
   // Serie: Wochen in Folge mit mindestens einem Training (die laufende Woche bricht sie nicht ab)
   let k=cnt[thisWeek]?thisWeek:addDays(thisWeek,-7),streak=0;
   while(cnt[k]){streak++;k=addDays(k,-7)}
-  const kp=(v,l,col)=>`<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400">${l}</p><p class="text-base font-extrabold ${col}">${v}</p></div>`;
-  const tiles=(f.kMonth?kp(month,'Diesen Monat','text-emerald-400'):'')+(f.kAvg?kp(String(Math.round(total/f.avg*10)/10).replace('.',','),'Ø pro Woche ('+f.avg+' Wo.)','text-white'):'')+(f.kStreak?kp(streak+' Wo.','Serie','text-sky-400'):'');
+  const kp=(v,l,col)=>`<div class="bg-card border border-line rounded-r2 p-2.5 text-center"><p class="text-[13px] text-mut">${l}</p><p class="text-base font-extrabold ${col}">${v}</p></div>`;
+  const tiles=(f.kMonth?kp(month,'Diesen Monat','text-ac'):'')+(f.kAvg?kp(String(Math.round(total/f.avg*10)/10).replace('.',','),'Ø pro Woche ('+f.avg+' Wo.)','text-white'):'')+(f.kStreak?kp(streak+' Wo.','Serie','text-ink'):'');
   const nt=(f.kMonth?1:0)+(f.kAvg?1:0)+(f.kStreak?1:0);
   $('fkpi').innerHTML=tiles;$('fkpi').style.display=nt?'':'none';$('fkpi').style.gridTemplateColumns='repeat('+Math.max(nt,1)+',1fr)';
   $('fsub').textContent=f.grid?'Letzte '+f.weeks+' Wochen, neueste oben':'';
   const row='display:grid;grid-template-columns:3rem repeat(7,1fr) 1.5rem;gap:4px;align-items:center';
-  const head='<div style="'+row+'" class="text-[10px] font-semibold text-slate-500 text-center mb-1"><span></span>'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>'<span>'+d+'</span>').join('')+'<span></span></div>';
+  const head='<div style="'+row+'" class="text-[13px] font-semibold text-mut text-center mb-1"><span></span>'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>'<span>'+d+'</span>').join('')+'<span></span></div>';
   $('fgrid').innerHTML=!f.grid?'':head+weeks.map(w=>{
     const cells=[0,1,2,3,4,5,6].map(j=>{const d=addDays(w,j);
-      return '<div class="mx-auto w-5 h-5 rounded-full '+(dates.has(d)?'bg-emerald-500':'bg-slate-800')+(d>today?' opacity-30':'')+(d===today?' ring-2 ring-sky-400':'')+'"></div>'}).join('');
-    return '<div style="'+row+'" class="py-1"><span class="text-[11px] font-medium text-slate-400">'+(w===thisWeek?'Diese Wo.':sd(w))+'</span>'+cells+'<span class="text-[11px] font-bold text-slate-300 text-right">'+(cnt[w]||'')+'</span></div>'}).join('');
+      return '<div class="mx-auto w-5 h-5 rounded-full '+(dates.has(d)?'bg-ac':'bg-soft')+(d>today?' opacity-30':'')+(d===today?' ring-2 ring-ac':'')+'"></div>'}).join('');
+    return '<div style="'+row+'" class="py-1"><span class="text-[13px] font-medium text-mut">'+(w===thisWeek?'Diese Wo.':sd(w))+'</span>'+cells+'<span class="text-[13px] font-bold text-ink text-right">'+(cnt[w]||'')+'</span></div>'}).join('');
 }
 
 // ---------- Verlauf & Backup ----------
@@ -1004,12 +1145,12 @@ function history_(){
   const f=$('hf').value||'ALL',by={};
   S.logs.filter(l=>f==='ALL'||l.exercise===f).sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
   const all=Object.keys(by),ds=all.slice(0,histN);
-  $('hist').innerHTML=ds.length?ds.map(d=>`<div class="card rounded-2xl p-3.5 space-y-2">
-    <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-emerald-400">${dde(d)}</span>${S.warm[d]?'<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">✓ Aufwärmen</span>':''}</div>
-    ${by[d].map(l=>`<div class="flex items-start justify-between gap-2 border-t border-slate-800 pt-2"><div class="min-w-0"><p class="text-sm font-bold">${esc(l.exercise)}</p><p class="text-xs text-slate-400">${esc(sum(l))}</p>${l.note?`<p class="text-[11px] text-amber-300 mt-0.5">📝 ${esc(l.note)}</p>`:''}</div>
-      <button onclick="delLog('${l.id}')" class="text-slate-500 text-sm px-1">🗑</button></div>`).join('')}</div>`).join('')
-    +(all.length>ds.length?`<button onclick="moreHist()" class="w-full py-3.5 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs font-semibold">Ältere Trainingstage anzeigen (${all.length-ds.length})</button>`:'')
-    :'<p class="text-center text-xs text-slate-500 py-8">Noch keine Einträge.</p>';
+  $('hist').innerHTML=ds.length?ds.map(d=>`<div class="card px-4 py-3.5 space-y-2.5">
+    <div class="flex items-center justify-between gap-2"><h2 class="text-lg font-bold">${d===iso()?'Heute':longD(d)}</h2>${S.warm[d]?'<span class="text-sm font-semibold px-2.5 py-1 rounded-full bg-soft">Aufgewärmt</span>':''}</div>
+    ${by[d].map(l=>`<div class="flex items-center gap-1"><div class="flex-1 min-w-0"><div class="flex flex-wrap justify-between gap-x-3"><p class="font-medium min-w-0 break-words">${esc(l.exercise)}</p><p class="text-mut">${esc(short(l))}</p></div>${l.type!=='time'&&(l.sets||[]).some(s=>+s.weight)?`<p class="text-sm text-mut">${esc(l.sets.map(s=>de(s.reps)).join(' / '))} Wdh.${openN(l)?', '+openN(l)+' offen':''}</p>`:openN(l)?`<p class="text-sm text-mut">${openN(l)} offen</p>`:''}${l.note?`<p class="text-sm text-mut break-words">Notiz: ${esc(l.note)}</p>`:''}</div>
+      <button onclick="delLog('${l.id}')" class="w-11 h-11 -mr-2 shrink-0 flex items-center justify-center text-mut" aria-label="Eintrag löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')}</div>`).join('')
+    +(all.length>ds.length?`<button onclick="moreHist()" class="dash">Ältere Trainingstage anzeigen (${all.length-ds.length})</button>`:'')
+    :'<p class="text-center text-sm text-mut py-8">Noch keine Einträge.</p>';
 }
 function delLog(id){confirmBox('Eintrag löschen?','Dieser Trainingseintrag wird unwiderruflich gelöscht.',()=>{S.logs=S.logs.filter(l=>l.id!==id);saveL();history_();toast('Eintrag gelöscht.')})}
 function resetSeed(){confirmBox('Beispieldaten laden?','Deine bisherigen Einträge werden durch Beispieldaten ersetzt. Deine Pläne bleiben erhalten.',()=>{S.logs=seed();linkLogs();saveL();saveX();fillSelects();history_();toast('Beispieldaten geladen!')})}
@@ -1043,7 +1184,7 @@ async function dl(name,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   return true;
 }
-async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)},damaged:damaged().length?Object.fromEntries(damaged().map(k=>[k,localStorage.getItem(k)])):undefined},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
+async function exportJSON(){const ok=await dl('workout-backup-'+iso()+'.json',JSON.stringify({app:'FitTrack Pro',exportedAt:new Date().toISOString(),exercises:S.ex,logs:S.logs,plans:S.plans,warmups:S.warm,settings:{profile:S.prof,look:S.look,activePlan:S.ap,restSeconds:tSec,cards:rd(KC,null),defaults:rd(KD,null)},damaged:damaged().length?Object.fromEntries(damaged().map(k=>[k,localStorage.getItem(k)])):undefined},null,2),'application/json');if(ok)toast(ok===true?'Backup als JSON erstellt! 💾':'Backup in „'+ok+'“ gespeichert! 💾')}
 async function exportTXT(){
   const L=['FitTrack Pro – Trainingsverlauf','Export: '+dde(iso()),...(S.prof.name?['Name: '+S.prof.name]:[]),''],by={};
   [...S.logs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(l=>(by[l.date]=by[l.date]||[]).push(l));
@@ -1085,6 +1226,7 @@ function validLogs(a){
 function restoreSettings(o){
   if(!o||typeof o!=='object')return;
   if(o.profile&&typeof o.profile==='object'){S.prof=validProf(o.profile);wr(K.U,S.prof);showProf()}
+  if(o.look&&typeof o.look==='object'){S.look=validLook(o.look);wr(K.O,S.look);applyLook()}
   if(typeof o.activePlan==='string'&&hasPlan(o.activePlan)){S.ap=o.activePlan;wr(K.A,S.ap)}
   if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
   if(Array.isArray(o.cards)){
@@ -1111,8 +1253,9 @@ function applyBackup(p,logs,pl){
 }
 
 // ---------- Start ----------
-load();showProf();
-$('dateIn').value=S.date;$('hdate').textContent='Heute ('+dde(S.date)+')';updateDateButton();
+if(window.Chart&&Chart.defaults)Object.assign(Chart.defaults.font,{family:'Barlow',size:14});
+load();applyLook();showProf();
+$('dateIn').value=S.date;showDate();
 updT();switchPlan(S.ap);tab('training');bindBack();
 </script>
 </body>

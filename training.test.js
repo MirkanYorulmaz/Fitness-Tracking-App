@@ -7,14 +7,13 @@ const todays = (t, ex) => t.S().logs.filter(l => l.date === today && l.exercise 
 test('Checkliste: Karten, Fortschritt, letztes Training', () => {
   const t = boot();
   assert.equal(t.$('list').children.length, 8);
-  assert.equal(t.$('ptext').textContent, '0 / 8 erledigt');
-  assert.equal(t.$('pbar').style.width, '0%');
+  assert.equal(t.$('ptext').textContent, '0 von 8 geschafft');
+  assert.equal(t.$('pbar').children.length, 8);
+  assert.equal(t.$('pbar').querySelectorAll('.bg-ac').length, 0);
   const first = t.$('list').children[0].textContent;
-  assert.match(first, /Letztes Mal \(16\.08\.\)/);
-  assert.match(first, /45kg → 53kg → 61kg \(12\/12\/12 Wdh\)/);
-  assert.match(t.$('list').children[7].textContent, /Zeit/);
-  assert.match(t.$('list').children[7].textContent, /40s · 38s · 35s/);
-  assert.equal(t.$('plan-dummy'), null);
+  assert.match(first, /Zuletzt 45 · 53 · 61 kg/);
+  assert.match(t.$('list').children[4].textContent, /Zuletzt 10 · 12 · 14 Wdh\./); // ohne Gewicht zählen die Wdh.
+  assert.match(t.$('list').children[7].textContent, /40 · 38 · 35 s/);
 });
 
 test('Übung ohne Historie zeigt Hinweis zum Starten', () => {
@@ -27,15 +26,15 @@ test('leerer Plan zeigt Hinweis', () => {
   t.S().plans.planA.exercises = [];
   t.w.render();
   assert.match(t.$('list').textContent, /noch leer/);
-  assert.equal(t.$('ptext').textContent, '0 / 0 erledigt');
-  assert.equal(t.$('pbar').style.width, '0%');
+  assert.equal(t.$('ptext').textContent, '0 von 0 geschafft');
+  assert.equal(t.$('next').classList.contains('hidden'), true);
 });
 
 test('Satz-Fenster: Vorlage aus letztem Training, nichts abgehakt', () => {
   const t = boot();
   t.w.openLog(0);
   assert.equal(t.$('mtitle').textContent, 'Beinpresse');
-  assert.match(t.$('mhint').textContent, /Vorlage vom 16\.08\.2026/);
+  assert.match(t.$('mhint').textContent, /Am 16\.08\.: 45 · 53 · 61 kg/);
   assert.equal(t.sets().length, 3);
   assert.deepEqual(t.plain(t.S().sets.map(s => [s.weight, s.reps, s.done])), [[45, 12, false], [53, 12, false], [61, 12, false]]);
   assert.equal(t.$('gr').classList.contains('hidden'), false);
@@ -47,7 +46,7 @@ test('Satz-Fenster: Zeitübung und Übung ohne Historie', () => {
   const t = boot({ storage: { [K.L]: [] } });
   t.w.openLog(7);
   assert.equal(t.$('gr').classList.contains('hidden'), true);
-  assert.match(t.$('mcat').textContent, /Haltezeit/);
+  assert.match(t.$('entry').textContent, /Sekunden/);
   assert.deepEqual(t.plain(t.S().sets.map(s => s.seconds)), [45, 45, 45]);
   assert.match(t.$('mhint').textContent, /Erster Eintrag/);
   t.w.openLog(0);
@@ -58,11 +57,11 @@ test('Satz-Fenster: bestehender Eintrag wird bearbeitet', () => {
   const t = boot({ storage: { [K.L]: [log('2026-12-10', 'Rudern', [W(20, 10)]), log(today, 'Rudern', [W(25, 8)], { note: 'Notiz!' })] } });
   t.w.openLog(3);
   assert.equal(t.$('note').value, 'Notiz!');
-  assert.match(t.$('mhint').textContent, /Bearbeite Eintrag vom 14\.12\.2026/);
+  assert.match(t.$('mhint').textContent, /Am 10\.12\.: 20 kg/);
   t.w.closeLog();
   const t2 = boot({ storage: { [K.L]: [log(today, 'Rudern', [W(25, 8)])] } });
   t2.w.openLog(3);
-  assert.match(t2.$('mhint').textContent, /Bearbeite Eintrag vom 14\.12\.2026/);
+  assert.match(t2.$('mhint').textContent, /Erster Eintrag/);
 });
 
 test('Satz abhaken legt Eintrag an, startet Pause, zweites Tippen setzt zurück', () => {
@@ -73,10 +72,8 @@ test('Satz abhaken legt Eintrag an, startet Pause, zweites Tippen setzt zurück'
   assert.equal(t.S().sets[0].done, true);
   assert.equal(t.T.intervals().length, 1);
   assert.equal(t.app.tLeft, 90);
-  assert.ok(t.toasts().some(m => /Satz 1 gespeichert/.test(m)));
   t.w.tog(0);
   assert.equal(todays(t, 'Beinpresse').length, 0);
-  assert.ok(t.toasts().some(m => /Satz 1 zurückgesetzt/.test(m)));
 });
 
 test('Abhaken an einem anderen Datum startet keine Pause', () => {
@@ -87,50 +84,72 @@ test('Abhaken an einem anderen Datum startet keine Pause', () => {
   assert.equal(t.S().logs.filter(l => l.date === '2026-12-10').length, 1);
 });
 
-test('Speichern ohne abgehakten Satz speichert nichts', () => {
+test('Zurück ohne abgehakten Satz speichert nichts', () => {
   const t = boot();
-  t.w.openLog(0);
-  t.w.saveEntry(false);
+  t.w.openLog(0); t.w.adj(0, 'weight', 1); t.w.backLog();
   assert.equal(todays(t, 'Beinpresse').length, 0);
   assert.equal(t.$('logm').classList.contains('hidden'), true);
-  assert.ok(t.toasts().some(m => /nichts gespeichert/.test(m)));
-  assert.equal(t.$('ptext').textContent, '0 / 8 erledigt');
+  assert.equal(t.$('ptext').textContent, '0 von 8 geschafft');
 });
 
-test('Speichern mit abgehaktem Satz, Notiz und Pause', () => {
-  const t = boot();
-  t.w.openLog(2); t.w.allDone();
-  t.$('note').value = '  neue Einstellung  ';
-  t.T.clear();
-  t.w.saveEntry(true);
-  assert.equal(todays(t, 'Latzug')[0].note, 'neue Einstellung');
+test('Satz für Satz: Pause läuft, danach kommt die nächste offene Übung', () => {
+  const t = boot(), fin = t.$('fin');
+  t.w.openLog(2);
+  t.w.toggleNote(); t.$('note').value = '  neue Einstellung  ';
+  assert.equal(fin.textContent, 'Satz 1 fertig');
+  fin.click();
   assert.equal(t.T.intervals().length, 1);
-  assert.equal(t.$('ptext').textContent, '1 / 8 erledigt');
-  assert.equal(t.$('pbar').style.width, '13%');
+  assert.equal(fin.textContent, 'Satz 2 fertig');
+  assert.equal(todays(t, 'Latzug')[0].note, 'neue Einstellung');
+  t.w.pick(0);
+  assert.equal(fin.textContent, 'Weiter zu Satz 2');     // fertigen Satz nur ansehen
+  fin.click(); assert.equal(t.S().cur, 1);
+  assert.deepEqual(t.S().sets.map(s => s.done).join(), 'true,false,false');
+  fin.click(); fin.click();
+  assert.equal(fin.textContent, 'Weiter: Beinpresse');
+  fin.click();
+  assert.equal(t.$('mtitle').textContent, 'Beinpresse');
+  t.w.closeLog();
+  assert.equal(t.$('ptext').textContent, '1 von 8 geschafft');
+  assert.equal(t.$('pbar').querySelectorAll('.bg-ac').length, 1);
   assert.match(t.$('list').children[2].textContent, /neue Einstellung/);
-  assert.match(t.$('list').children[2].textContent, /✓/);
+  assert.ok(t.$('list').children[2].querySelector('.dot.on'));
+});
+
+test('Letzte Übung beendet das Training, „Als Nächstes“ verschwindet', () => {
+  const t = boot();
+  t.S().plans.planA.exercises.length = 2; t.w.render();
+  assert.match(t.$('next').textContent, /Beinpresse/);
+  t.$('next').click(); t.w.allDone(); t.w.closeLog();
+  assert.match(t.$('next').textContent, /Brustpresse/);
+  t.$('next').click(); t.w.allDone();
+  assert.equal(t.$('fin').textContent, 'Training fertig');
+  t.$('fin').click();
+  assert.equal(t.$('logm').classList.contains('hidden'), true);
+  assert.equal(t.$('next').classList.contains('hidden'), true);
+  assert.ok(t.toasts().some(m => /Training fertig/.test(m)));
 });
 
 test('Teilweise abgehakte Übung zählt nicht als erledigt und nennt offene Sätze', () => {
   const t = boot();
   t.w.openLog(0); t.w.tog(0); t.w.closeLog();
-  assert.equal(t.$('ptext').textContent, '0 / 8 erledigt');
-  assert.match(t.$('list').children[0].textContent, /· 2 offen/);
-  assert.doesNotMatch(t.$('list').children[0].textContent, /✓/);
+  assert.equal(t.$('ptext').textContent, '0 von 8 geschafft');
+  assert.match(t.$('list').children[0].textContent, /1 von 3 Sätzen/);
+  assert.equal(t.$('list').children[0].querySelector('.dot.on'), null);
   t.w.openLog(0); t.w.allDone(); t.w.closeLog();
-  assert.equal(t.$('ptext').textContent, '1 / 8 erledigt');
-  assert.doesNotMatch(t.$('list').children[0].textContent, /offen/);
+  assert.equal(t.$('ptext').textContent, '1 von 8 geschafft');
+  assert.doesNotMatch(t.$('list').children[0].textContent, /Sätzen/);
 });
 
-test('Speichern ohne Pause startet keinen Timer', () => {
+test('„Alle abhaken“ startet keine Pause', () => {
   const t = boot();
-  t.w.openLog(1); t.w.tog(0); t.T.clear(); t.w.saveEntry(false);
+  t.w.openLog(1); t.w.allDone();
   assert.equal(t.T.intervals().length, 0);
 });
 
-test('alter Eintrag ohne abgehakte Sätze bleibt beim Speichern erhalten', () => {
+test('alter Eintrag ohne abgehakte Sätze bleibt beim Ansehen erhalten', () => {
   const t = boot({ storage: { [K.L]: [log(today, 'Beinpresse', [W(61, 12, false)])] } });
-  t.w.openLog(0); t.w.saveEntry(false);
+  t.w.openLog(0); t.w.closeLog();
   assert.equal(todays(t, 'Beinpresse').length, 1);
 });
 
@@ -148,14 +167,14 @@ test('Alle abhaken / Alle abwählen', () => {
 
 test('Häkchen zurücksetzen löscht den Tageseintrag nach Rückfrage', () => {
   const t = boot({ storage: { [K.L]: [log(today, 'Beinpresse', [W(61, 12)]), log(today, 'Latzug', [W(30, 12)])] } });
-  assert.equal(t.$('ptext').textContent, '2 / 8 erledigt');
+  assert.equal(t.$('ptext').textContent, '2 von 8 geschafft');
   t.$('list').children[0].querySelector('[title="Zurücksetzen"]').click();
   assert.equal(t.$('conf').classList.contains('hidden'), false);
   assert.equal(t.$('logm').classList.contains('hidden'), true); // Karte öffnet sich nicht
   t.confirmYes();
   assert.equal(todays(t, 'Beinpresse').length, 0);
   assert.equal(todays(t, 'Latzug').length, 1);
-  assert.equal(t.$('ptext').textContent, '1 / 8 erledigt');
+  assert.equal(t.$('ptext').textContent, '1 von 8 geschafft');
   assert.ok(t.toasts().some(m => /zurückgesetzt/.test(m)));
   t.$('conf').classList.add('hidden');
   t.w.resetDone(5); // offene Übung: nichts passiert
@@ -245,7 +264,6 @@ test('Aufwärmen wird pro Tag gespeichert', () => {
   const t = boot();
   t.$('warm').checked = true; t.ev(t.$('warm'), 'change');
   assert.equal(t.store(K.W)[today], true);
-  assert.ok(t.toasts().some(m => /Aufwärmen/.test(m)));
   t.$('warm').checked = false; t.ev(t.$('warm'), 'change');
   assert.equal(t.store(K.W)[today], false);
   t.$('dateIn').value = '2026-12-10'; t.ev(t.$('dateIn'), 'change');
@@ -255,11 +273,13 @@ test('Aufwärmen wird pro Tag gespeichert', () => {
 test('Datum wechseln: Kopfzeile, Liste und Rückfall auf heute', () => {
   const t = boot({ storage: { [K.L]: [log('2026-12-10', 'Rudern', [W(20, 10)])] } });
   t.$('dateIn').value = '2026-12-10'; t.ev(t.$('dateIn'), 'change');
-  assert.equal(t.$('hdate').textContent, '10.12.2026');
-  assert.equal(t.$('ptext').textContent, '1 / 8 erledigt');
-  assert.doesNotMatch(t.$('list').children[3].textContent, /Letztes Mal/); // gleicher Tag zählt nicht als "letztes Mal"
+  assert.equal(t.$('hdate').textContent, '10. Dezember');
+  assert.equal(t.$('dateButtonText').textContent, 'Donnerstag');
+  assert.equal(t.$('ptext').textContent, '1 von 8 geschafft');
+  assert.doesNotMatch(t.$('list').children[3].textContent, /Zuletzt/); // gleicher Tag zählt nicht als "letztes Mal"
   t.$('dateIn').value = ''; t.ev(t.$('dateIn'), 'change');
-  assert.equal(t.$('hdate').textContent, 'Heute (14.12.2026)');
+  assert.equal(t.$('hdate').textContent, 'Heute');
+  assert.equal(t.$('dateButtonText').textContent, 'Montag, 14. Dezember');
   assert.equal(t.S().date, today);
 });
 
@@ -268,7 +288,7 @@ test('Nach Mitternacht springt „Heute“ auf den neuen Tag, ein gewähltes Dat
   t.setNow('2026-12-15T00:05:00');
   t.ev(t.d, 'visibilitychange');
   assert.equal(t.S().date, '2026-12-15');
-  assert.equal(t.$('hdate').textContent, 'Heute (15.12.2026)');
+  assert.equal(t.$('dateButtonText').textContent, 'Dienstag, 15. Dezember');
   t.w.selectCalendarDate('2026-12-10');
   t.setNow('2026-12-16T08:00:00');
   t.ev(t.d, 'visibilitychange');
@@ -307,7 +327,7 @@ test('Kalender zeigt Trainingsdaten, navigiert und wählt einen Tag', () => {
   assert.equal(t.S().date, '2026-12-10');
   assert.equal(t.$('dateIn').value, '2026-12-10');
   assert.equal(t.$('calendarModal').classList.contains('hidden'), true);
-  assert.equal(t.$('hdate').textContent, '10.12.2026');
+  assert.equal(t.$('hdate').textContent, '10. Dezember');
 });
 
 test('Plan-Namen mit HTML werden nicht ausgeführt', () => {
@@ -341,11 +361,11 @@ test('Kalender: Antippen wählt genau diesen Tag, „Heute“ führt zurück', (
   const btn = txt => [...t.$('calendarModal').querySelectorAll('button')].find(b => b.textContent === txt);
   t.$('dateButton').click(); btn('3').click();
   assert.equal(t.S().date, '2026-12-03');
-  assert.equal(t.$('dateButtonText').textContent, '03.12.2026');
+  assert.equal(t.$('hdate').textContent, '3. Dezember');
   assert.equal(t.$('calendarModal').classList.contains('hidden'), true);
   t.$('dateButton').click(); btn('Heute').click();
   assert.equal(t.S().date, today);
-  assert.equal(t.$('dateButtonText').textContent, 'Heute · 14.12.2026');
+  assert.equal(t.$('hdate').textContent, 'Heute');
   assert.equal(t.$('calendarModal').classList.contains('hidden'), true);
 });
 
@@ -354,23 +374,19 @@ test('Nachtragen: Vorlage kommt nicht aus späteren Trainings und startet keine 
   t.$('dateIn').value = '2026-12-05'; t.ev(t.$('dateIn'), 'change');
   t.w.openLog(0);
   assert.equal(t.S().sets[0].weight, 37);
-  t.S().sets[0].done = true; t.w.saveEntry(true);
+  t.w.finish();
   assert.equal(t.S().logs.at(-1).date, '2026-12-05');
   assert.equal(t.T.intervals().length, 0);
 });
 
 test('Eingetippte Werte: das Feld zeigt, was gespeichert wird', () => {
-  const t = boot();
-  const type = (i, v) => { const el = t.sets()[0].querySelectorAll('input')[i]; el.value = v; t.ev(el, 'change'); return el.value; };
+  const t = boot(), shown = i => t.$('entry').querySelectorAll('.font-num')[i].textContent;
   t.w.openLog(0);
-  assert.equal(type(0, '-5'), '0');
-  assert.equal(type(0, ''), '0');
-  assert.equal(type(0, '47.5'), '47.5');
-  assert.equal(type(1, '9'), '9');
-  assert.deepEqual([t.S().sets[0].weight, t.S().sets[0].reps], [47.5, 9]);
-  t.w.closeLog(); t.w.openLog(7);
-  assert.equal(type(0, '-1'), '0');
-  assert.equal(t.S().sets[0].seconds, 0);
+  t.w.setv(0, 'weight', '-5'); assert.equal(shown(0), '0');
+  t.w.setv(0, 'weight', ''); assert.equal(shown(0), '0');
+  t.w.setv(0, 'weight', '47.5'); assert.equal(shown(0), '47,5');
+  t.w.setv(0, 'reps', '9'); assert.equal(shown(1), '9');
+  assert.match(t.sets()[0].textContent, /47,5 × 9/);
 });
 
 test('Satz aus einem Eintrag ohne Haken entfernen: der Eintrag bleibt', () => {
@@ -385,4 +401,15 @@ test('Aufwärmen nach Mitternacht zählt für den neuen Tag', () => {
   t.$('warm').checked = true; t.w.toggleWarm();
   assert.deepEqual(t.store('fittrack_warmups_v1'), { '2026-12-15': true });
   assert.equal(t.$('warm').checked, true);
+});
+
+test('Wochenleiste zeigt die Woche des gewählten Tages mit Trainingstagen', () => {
+  const t = boot({ storage: { [K.L]: [log('2026-12-10', 'Rudern', [W(20, 10)])] } });
+  const days = () => [...t.$('week').children];
+  assert.deepEqual(days().map(b => b.children[1].textContent), ['14', '15', '16', '17', '18', '19', '20']);
+  t.w.selectCalendarDate('2026-12-13');                  // Sonntag gehört zur Woche davor
+  assert.equal(days()[0].children[1].textContent, '7');
+  assert.deepEqual(days().map(b => /trainiert/.test(b.getAttribute('aria-label'))), [false, false, false, true, false, false, false]);
+  days()[3].click();
+  assert.equal(t.S().date, '2026-12-10');
 });

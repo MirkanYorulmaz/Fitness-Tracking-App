@@ -71,9 +71,9 @@ test('freies Gewicht zwischen den Stufen bleibt erhalten, danach rastet + ein', 
   assert.equal(t.store('fittrack_logs_v1').at(-1).sets[0].weight, 47.25);
   t.w.adj(0, 'weight', 1);
   assert.equal(t.S().sets[0].weight, 53);
-  assert.equal(t.$('stepRow').classList.contains('hidden'), false);
+  assert.match(t.$('entry').textContent, /8-kg-Schritte/);
   t.w.closeLog(); t.w.openLog(7);
-  assert.equal(t.$('stepRow').classList.contains('hidden'), true); // Planks: Zeit
+  assert.match(t.$('entry').textContent, /5-Sekunden-Schritte/); // Planks: Zeit
   t.w.openEdit('gibtsnicht');
   assert.equal(t.$('addm').classList.contains('hidden'), true);
 });

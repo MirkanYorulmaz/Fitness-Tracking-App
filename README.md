@@ -8,7 +8,9 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 - Exercises can be renamed without losing history and assigned to muscle groups
 - Set logging with weight and reps, weight steps per exercise (even steps with start and end, or your own list), any other weight can be typed in
 - Profile with name, body weight and unit (kg or lb; data is always stored in kg)
-- Rest timer with presets
+- One set at a time, filled in from the last workout, with a choice of three inputs: large buttons, number pad or swipe wheel
+- Five colour themes, or automatic light and dark
+- Rest timer with presets, starts after every set
 - Configurable progress charts (max weight, estimated 1RM, volume, reps and more)
 - Training frequency as a weekly grid with summary stats
 - Charts and widgets can be reordered with a long press
@@ -17,7 +19,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 ## Privacy
 
 All data is stored locally on the device. There are no accounts, no server requests and no trackers.
-Android's cloud backup is turned off, so your data does not end up in your Google account. Use the JSON export to keep a copy.
+Android's cloud backup is turned off, so your data does not end up in your Google account. Use the backup to keep a copy.
 The built-in sample data (three days: today, 3 and 7 days ago) is invented.
 
 ## Building the APK
@@ -48,7 +50,7 @@ The version code is the workflow run number. The version name takes its first tw
 
 ## Backup
 
-Before an update, export your data under **Verlauf & Backup → JSON Export** and restore it afterwards with **JSON Import**. Uninstalling the app deletes the local data.
+Before an update, export your data under **Verlauf → Backup speichern** and restore it afterwards with **Backup laden**. Uninstalling the app deletes the local data.
 
 ## Tests
 
@@ -71,6 +73,8 @@ Notifications and saving to the device folders still need a check on a real phon
 | `index.html` | the whole app (HTML, CSS, JavaScript) |
 | `tailwind.css` | generated stylesheet, rebuild with `npm run css` after changing classes |
 | `tailwind.src.css` | Tailwind input file |
+| `tailwind.config.js` | maps the theme colours (defined in `index.html`) to Tailwind classes |
+| `fonts/` | Barlow, bundled locally, SIL Open Font License |
 | `chart.umd.min.js` | Chart.js, bundled locally; after updating `chart.js` in `package.json`, run `npm run chart` |
 | `assets/` | app icon, turned into all Android sizes during the build |
 | `capacitor.config.json` | Capacitor configuration |

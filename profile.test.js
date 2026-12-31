@@ -9,6 +9,7 @@ test('Profil anlegen, ändern und nach dem Neustart laden', () => {
   const t = boot();
   assert.ok(t.$('profBtn').querySelector('svg'));
   t.$('profBtn').click();
+  t.$('tab-look').querySelector('[onclick="openProf()"]').click();
   assert.equal(t.$('profm').classList.contains('hidden'), false);
   assert.equal(t.$('profWeight').value, '');
   set(t, 'profName', '  mira '); set(t, 'profWeight', '80.5'); t.w.saveProf();
@@ -32,15 +33,15 @@ test('kaputtes Profil fällt auf Standard zurück', () => {
 test('Wechsel der Einheit ändert nur die Anzeige, nicht die Einträge', () => {
   const t = boot(), before = t.store(L);
   t.w.openProf(); set(t, 'profUnit', 'lb', 'change'); t.w.saveProf();
-  assert.match(t.$('list').textContent, /99\.21lb/); // 45 kg
-  assert.doesNotMatch(t.$('list').textContent, /\dkg/);
+  assert.match(t.$('list').textContent, /99,21 · .* lb/); // 45 kg
+  assert.doesNotMatch(t.$('list').textContent, /\d kg/);
   assert.deepEqual(t.store(L), before);
 });
 
 test('Pfund: freie Eingabe und Stufen ohne Rundungsfehler', () => {
   const t = lb({ [L]: [] });
   t.w.openLog(1); // Brustpresse, Standardschritt 5 lb
-  const v = () => +t.$('sets').querySelector('input').value;
+  const v = () => +t.$('entry').querySelector('.font-num').textContent.replace(',', '.');
   assert.equal(v(), 30);
   t.w.setv(0, 'weight', '45'); assert.equal(v(), 45);
   for (let i = 0; i < 10; i++) t.w.adj(0, 'weight', 1);
