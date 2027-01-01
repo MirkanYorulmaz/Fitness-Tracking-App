@@ -11,7 +11,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 - Profile with name, body weight and unit (kg or lb; data is always stored in kg)
 - One set at a time, filled in from the last workout, with a choice of three inputs: large buttons, number pad or swipe wheel
 - Five colour themes, or automatic light and dark
-- Rest timer with presets, starts after every set
+- Rest timer with presets, starts after every set; a bar shows the time left and lets you pause, restart or stop
 - Configurable progress charts (max weight, estimated 1RM, volume, reps and more)
 - Training frequency as a weekly grid with summary stats
 - Charts and widgets can be reordered with a long press

@@ -90,7 +90,7 @@ inApp('Browser: Training per Berührung erfassen, übersteht das Neuladen', asyn
   assert.deepEqual(await page.evaluate(() => S.logs.at(-1).sets[0]), { weight: 47.5, reps: 9, done: true });
   await page.getByLabel('kg erhöhen').tap();             // Satz 2: 53 → 61
   assert.match(await page.locator('#sets').textContent(), /61 × 12/);
-  await page.getByLabel('Zurück').tap();
+  await page.locator('#logm').getByLabel('Zurück').tap();
   await page.reload();
   assert.match(await page.locator('#list > div').first().textContent(), /1 von 3 Sätzen/);
 });
@@ -190,4 +190,33 @@ inApp('Browser: Zeichnung bewegt sich, bei „weniger Bewegung“ erst nach Tipp
   await page.locator('#infoMore').tap();
   assert.ok(await page.getByText('Häufige Fehler').isVisible());
   assert.deepEqual(await overflow(page), []);
+});
+
+inApp('Browser: eigenes Auswahlfenster statt der Systemliste', async page => {
+  await page.evaluate('openCat()');
+  await page.locator('#catE').tap();
+  assert.equal(await page.locator('#catE').evaluate(e => CSS.supports('selector(:open)') && e.matches(':open')), false);
+  await page.locator('#pickm > div').evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
+  const box = await page.locator('#pickm > div').boundingBox();
+  assert.ok(box.y >= 0 && box.y + box.height <= 741);
+  assert.deepEqual(await overflow(page), []);
+  await page.locator('#pickList button', { hasText: 'Langhantel' }).tap();
+  assert.equal(await page.locator('#pickm').isVisible(), false);
+  assert.equal(await page.locator('#catE').inputValue(), 'Langhantel');
+});
+
+inApp('Browser: Pausenleiste auf dem Hauptbildschirm, Zurück-Knopf bleibt beim Scrollen sichtbar', async page => {
+  await page.evaluate('startT(90)');
+  await page.locator('#rest button', { hasText: 'Anhalten' }).tap();
+  await page.locator('#rtime').tap();
+  assert.deepEqual(await overflow(page), []);
+  const rest = await page.locator('#rest').boundingBox(), nav = await page.locator('nav').boundingBox();
+  assert.ok(rest.y + rest.height <= nav.y + 1);
+  await page.locator('#rest button', { hasText: 'Stopp' }).tap();
+  assert.equal(await page.locator('#rest').isVisible(), false);
+  await page.evaluate("tab('look')");
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo(0, 9999); requestAnimationFrame(r); }))));
+  assert.ok(await page.evaluate('scrollY') > 50);
+  await page.locator('#lookHead button').tap({ force: true });
+  assert.equal(await page.evaluate('curTab'), 'training');
 });
