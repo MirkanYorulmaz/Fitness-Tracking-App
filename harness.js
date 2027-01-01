@@ -9,7 +9,7 @@ const root = __dirname;
 const HTML = process.env.FITTRACK_HTML || path.join(root, 'index.html');
 const raw = fs.readFileSync(HTML, 'utf8');
 const SCRIPT = raw.split('<script>').pop().split('</script>')[0];
-const KATALOG = fs.readFileSync(path.join(root, 'katalog.js'), 'utf8');
+const KATALOG = ['katalog.js', 'figuren.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 const page = new JSDOM(raw);
 page.window.document.querySelectorAll('script, link').forEach(el => el.remove());
 const MARKUP = page.serialize();

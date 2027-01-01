@@ -178,3 +178,16 @@ inApp('Browser: Übung im Katalog suchen, Anleitung lesen und hinzufügen', asyn
   await page.locator('#catm').getByLabel('Schließen').tap();
   assert.match(await page.locator('#list > div').last().textContent(), /Liegestütz/);
 });
+
+inApp('Browser: Zeichnung bewegt sich, bei „weniger Bewegung“ erst nach Tippen; ausführliche Anleitung passt', async page => {
+  const art = () => page.locator('#infoFig svg').first().innerHTML(), open = () => page.evaluate("openInfo(CAT.find(c=>c.id==='Barbell_Squat'))");
+  const moves = async () => { const a = await art(); for (let i = 1; i < 12; i++) { await page.clock.setFixedTime(new Date(+NOW + i * 1000)); await page.waitForTimeout(60); } return a !== await art(); };
+  await open(); assert.ok(await moves());
+  await page.evaluate('closeInfo()');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(); assert.equal(await moves(), false);
+  await page.getByLabel('Bewegung abspielen').tap(); assert.ok(await moves());
+  await page.locator('#infoMore').tap();
+  assert.ok(await page.getByText('Häufige Fehler').isVisible());
+  assert.deepEqual(await overflow(page), []);
+});
