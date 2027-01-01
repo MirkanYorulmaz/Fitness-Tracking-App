@@ -5,6 +5,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 ## Features
 
 - Multiple training plans (variants), each with its own exercises and order
+- Exercise catalogue with about 900 exercises in German: search, filter by muscle group and equipment, an animated drawing for each exercise (works offline), short and detailed instructions, and links to videos; you can still add your own
 - Exercises can be renamed without losing history and assigned to muscle groups
 - Set logging with weight and reps, weight steps per exercise (even steps with start and end, or your own list), any other weight can be typed in
 - Profile with name, body weight and unit (kg or lb; data is always stored in kg)
@@ -18,7 +19,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 
 ## Privacy
 
-All data is stored locally on the device. There are no accounts, no server requests and no trackers.
+All data is stored locally on the device. There are no accounts and no trackers, and the app itself sends no requests. Only when you tap a video link does your phone open YouTube, either a fixed video or a search for that exercise.
 Android's cloud backup is turned off, so your data does not end up in your Google account. Use the backup to keep a copy.
 The built-in sample data (three days: today, 3 and 7 days ago) is invented.
 
@@ -76,7 +77,13 @@ Notifications and saving to the device folders still need a check on a real phon
 | `tailwind.config.js` | maps the theme colours (defined in `index.html`) to Tailwind classes |
 | `fonts/` | Barlow, bundled locally, SIL Open Font License |
 | `chart.umd.min.js` | Chart.js, bundled locally; after updating `chart.js` in `package.json`, run `npm run chart` |
+| `katalog.js` | exercise catalogue, one exercise per line: names, muscles, equipment, drawing and short German instructions; below that the detailed instructions per type of exercise |
+| `figuren.js` | animated drawings: one small renderer and the poses of each movement, no image files |
 | `assets/` | app icon, turned into all Android sizes during the build |
 | `capacitor.config.json` | Capacitor configuration |
 | `package.json` | dependencies for the Android build and the tests |
 | `harness.js`, `report.js`, `*.test.js` | automated tests |
+
+## Exercise data
+
+The selection of exercises, the English names and the muscle and equipment data come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense). The German names and instructions were written for this app. The photos of that project are not included because their copyright is unclear.

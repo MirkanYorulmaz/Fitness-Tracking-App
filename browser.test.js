@@ -58,7 +58,7 @@ inApp('Browser: Kalender steht in sieben Spalten unter dem richtigen Wochentag',
 
 inApp('Browser: Seiten und Fenster passen auf ein schmales Handy', async page => {
   const views = [["tab('training')"], ["tab('analytics')"], ["tab('history')"], ["tab('look')"],
-    ["tab('training');openLog(0)", '#logm'], ["openLog(7)", '#logm'], ["openLog(0);openPad(0)", '#logm'], ["S.look.input='rad';openLog(0)", '#logm'], ["S.look.input='tasten';openLog(0);setv(0,'weight','1102.25')", '#logm'], ["openCalendar()", '#calendarModal'], ["openAdd()", '#addm'], ["openEdit('Beinpresse')", '#addm'],
+    ["tab('training');openLog(0)", '#logm'], ["openLog(7)", '#logm'], ["openLog(0);openPad(0)", '#logm'], ["S.look.input='rad';openLog(0)", '#logm'], ["S.look.input='tasten';openLog(0);setv(0,'weight','1102.25')", '#logm'], ["openCalendar()", '#calendarModal'], ["openAdd()", '#addm'], ["openCat()", '#catm'], ["openInfo(CAT.find(c=>c.id==='One-Arm_Kettlebell_Split_Jerk'),'',true)", '#infom'], ["openEdit('Beinpresse')", '#addm'],
     ["openProf()", '#profm'], ["openManage()", '#manm'], ["tab('analytics');openOrder()", '#orderm'], ["openSet(S.cards[0].id)", '#setm'], ["clearAll()", '#conf']];
   for (const [code, modal] of views) {
     await page.evaluate(code);
@@ -166,4 +166,28 @@ inApp('Browser: „Übungen“ direkt nach dem Eintippen eines Plannamens wechse
   await page.locator('#planl button', { hasText: 'Übungen' }).nth(1).tap();
   assert.deepEqual(await page.evaluate(() => [S.me, S.plans.planA.name]), ['planB', 'Push']);
   assert.equal(await page.locator('#planl input:not([type=checkbox])').first().inputValue(), 'Push');
+});
+
+inApp('Browser: Übung im Katalog suchen, Anleitung lesen und hinzufügen', async page => {
+  await page.getByRole('button', { name: 'Übung hinzufügen' }).tap();
+  await page.getByLabel('Übung suchen').fill('liegestütze');
+  await page.getByText('Liegestütz', { exact: true }).tap();
+  assert.ok(await page.getByRole('link', { name: 'Videos auf Deutsch' }).isVisible());
+  const b = await page.locator('#infoAdd').boundingBox(); assert.ok(b.y + b.height <= 740);
+  await page.locator('#infoAdd').tap();
+  await page.locator('#catm').getByLabel('Schließen').tap();
+  assert.match(await page.locator('#list > div').last().textContent(), /Liegestütz/);
+});
+
+inApp('Browser: Zeichnung bewegt sich, bei „weniger Bewegung“ erst nach Tippen; ausführliche Anleitung passt', async page => {
+  const art = () => page.locator('#infoFig svg').first().innerHTML(), open = () => page.evaluate("openInfo(CAT.find(c=>c.id==='Barbell_Squat'))");
+  const moves = async () => { const a = await art(); for (let i = 1; i < 12; i++) { await page.clock.setFixedTime(new Date(+NOW + i * 1000)); await page.waitForTimeout(60); } return a !== await art(); };
+  await open(); assert.ok(await moves());
+  await page.evaluate('closeInfo()');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(); assert.equal(await moves(), false);
+  await page.getByLabel('Bewegung abspielen').tap(); assert.ok(await moves());
+  await page.locator('#infoMore').tap();
+  assert.ok(await page.getByText('Häufige Fehler').isVisible());
+  assert.deepEqual(await overflow(page), []);
 });
