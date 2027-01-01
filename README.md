@@ -19,7 +19,7 @@ Offline-first workout tracker built as a web app (vanilla JS, Tailwind, Chart.js
 
 ## Privacy
 
-All data is stored locally on the device. There are no accounts and no trackers, and the app itself sends no requests. Only when you tap a video link does your phone open a YouTube search for that exercise.
+All data is stored locally on the device. There are no accounts and no trackers, and the app itself sends no requests. Only when you tap a video link does your phone open YouTube, either a fixed video or a search for that exercise.
 Android's cloud backup is turned off, so your data does not end up in your Google account. Use the backup to keep a copy.
 The built-in sample data (three days: today, 3 and 7 days ago) is invented.
 

@@ -3,8 +3,8 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { boot, log, W } = require('./harness');
 const K = { L: 'fittrack_logs_v1', P: 'fittrack_plans_v1', X: 'fittrack_exercises_v1' };
-const ALL = vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'katalog.js'), 'utf8') + ';JSON.stringify(KATALOG)');
-const KATALOG = JSON.parse(ALL);
+const ALL = vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'katalog.js'), 'utf8') + ';JSON.stringify([KATALOG, VIDEOS])');
+const [KATALOG, VIDEOS] = JSON.parse(ALL);
 const shown = t => [...t.$('catList').querySelectorAll('.card')].map(e => e.querySelector('span').textContent);
 const search = (t, q, g = '', e = '') => { t.$('catQ').value = q; t.$('catG').value = g; t.$('catE').value = e; t.ev(t.$('catQ'), 'input'); return shown(t); };
 const plan = (t, k = 'planA') => t.S().plans[k].exercises.map(e => e.name);
@@ -18,6 +18,7 @@ test('Katalog: jede Übung ist vollständig, IDs und Namen sind eindeutig', () =
     assert.ok(groups.includes(group) && ['weight', 'time'].includes(type), id);
     assert.ok(how.length >= 2 && how.every(h => h.length >= 10 && /[.!]$/.test(h)), id);
   }
+  for (const [id, v] of Object.entries(VIDEOS)) assert.ok(KATALOG.some(x => x[0] === id) && /^[\w-]{11}$/.test(v), id);
   for (const i of [0, 1]) assert.equal(new Set(KATALOG.map(x => x[i].toLowerCase())).size, KATALOG.length);
 });
 
@@ -83,10 +84,16 @@ test('Anleitung zeigt Schritte und Videolinks, Hinzufügen klappt auch von dort'
   assert.equal(t.$('infoTitle').textContent, 'Trizepsdrücken mit Seil');
   assert.equal(t.$('infoBody').querySelectorAll('li').length, 3);
   const links = [...t.$('infoBody').querySelectorAll('a')];
+  assert.equal(links.shift().href, 'https://www.youtube.com/watch?v=' + VIDEOS['Triceps_Pushdown_-_Rope_Attachment']);
   assert.deepEqual(links.map(a => new URL(a.href).searchParams.get('search_query')), ['Trizepsdrücken mit Seil richtige Ausführung', 'Triceps Pushdown - Rope Attachment exercise proper form']);
   assert.ok(links.every(a => a.href.startsWith('https://www.youtube.com/') && a.target === '_blank' && a.rel.includes('noreferrer')));
   t.$('infoAdd').click();
   assert.equal(plan(t).at(-1), 'Trizepsdrücken mit Seil');
+  // ohne festes Video bleibt die Suche
+  t.w.openInfo(t.x("CAT.find(c=>c.id==='Arnold_Dumbbell_Press')"), '', true);
+  assert.equal(t.$('infoBody').querySelectorAll('a').length, 2);
+  assert.match(t.$('infoBody').textContent, /Öffnet die Suche bei YouTube/);
+  t.w.closeInfo();
   assert.ok(t.$('infom').classList.contains('hidden'));
   t.$('catList').querySelector('.card button').click();
   assert.equal(t.$('infoAdd').disabled, true);
