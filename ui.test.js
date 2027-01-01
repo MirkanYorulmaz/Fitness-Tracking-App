@@ -211,3 +211,72 @@ test('Zurück-Taste schließt das oberste Fenster, sonst geht die App in den Hin
   back(); assert.equal(min, 0);
   back(); assert.equal(min, 1);
 });
+
+test('Pausenleiste bleibt beim Anhalten und bei neuer Länge stehen, Neustart beginnt von vorn', () => {
+  const t = boot(), on = () => t.d.body.classList.contains('rest');
+  const btn = x => [...t.$('rest').querySelectorAll('button')].find(b => b.textContent === x);
+  t.w.startT(90);
+  btn('Anhalten').click();                               // sofort: Restzeit ist noch die volle Länge
+  assert.equal(on(), true);
+  assert.equal(t.$('rlabel').textContent, 'Angehalten');
+  t.$('rtime').click();
+  assert.equal(t.$('rlen').classList.contains('hidden'), false);
+  btn('60 s').click();                                   // angehalten: neue Länge, läuft noch nicht
+  assert.equal(on(), true);
+  assert.equal(t.$('ttext').textContent, '01:00');
+  assert.equal(t.T.intervals().length, 0);
+  assert.equal(t.$('rlen').classList.contains('hidden'), true);
+  btn('Weiter').click(); t.advance(20); t.T.fire(t.T.intervals()[0][0]);
+  assert.equal(t.$('ttext').textContent, '00:40');
+  btn('Neustart').click();
+  assert.equal(t.$('ttext').textContent, '01:00');
+  assert.equal(t.T.intervals().length, 1);
+  t.$('rtime').click(); btn('Stopp').click();
+  assert.equal(on(), false);
+  assert.equal(t.$('rlen').classList.contains('hidden'), true);
+});
+
+test('Auswahlfenster: öffnet statt der Systemliste, übernimmt die Wahl, schließt', () => {
+  const t = boot(), open = () => !t.$('pickm').classList.contains('hidden'), opts = () => [...t.$('pickList').querySelectorAll('button')];
+  t.w.openCat();
+  assert.equal(t.ev(t.$('catG'), 'mousedown'), false);   // Systemliste unterdrückt
+  t.$('catG').click();
+  assert.equal(open(), true);
+  assert.equal(t.$('pickTitle').textContent, 'Muskelgruppe');
+  assert.equal(opts()[0].getAttribute('aria-pressed'), 'true');
+  const all = t.$('catCount').textContent;
+  opts().find(b => b.textContent === 'Brust').click();
+  assert.equal(open(), false);
+  assert.equal(t.$('catG').value, 'Brust');
+  assert.notEqual(t.$('catCount').textContent, all);
+  t.$('catG').click(); opts().find(b => b.textContent === 'Brust').click(); // gleiche Wahl schließt nur
+  assert.equal(open(), false);
+  t.$('catG').click(); t.$('pickList').click(); assert.equal(open(), true);
+  t.$('pickm').click(); assert.equal(open(), false);     // neben das Fenster getippt
+  const key = (el, k) => el.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  key(t.$('catE'), 'Tab'); assert.equal(open(), false);
+  key(t.$('catE'), 'Enter'); assert.equal(open(), true);
+  key(t.d.body, 'Escape'); assert.equal(open(), false);
+  t.$('catE').click(); t.w.closeTop();                   // Zurück-Taste schließt nur die Auswahl
+  assert.equal(open(), false);
+  assert.equal(t.$('catm').classList.contains('hidden'), false);
+  t.w.closeCat(); t.w.openProf(); t.$('profUnit').click();
+  assert.equal(t.$('pickTitle').textContent, 'Einheit');
+  t.w.closePick(); t.w.tab('analytics');
+  const ex = t.$('cards').querySelector('select'); ex.click(); // nach Muskelgruppen gegliedert
+  assert.ok([...t.$('pickList').querySelectorAll('p')].some(p => p.textContent === 'Rücken'));
+  opts().find(b => b.textContent === 'Latzug').click();
+  assert.equal(t.S().cards[0].ex, 'Latzug');
+  t.w.openSet('freq'); t.$('setb').querySelector('select').click();
+  assert.equal(t.$('pickTitle').textContent, 'Durchschnitt über …');
+});
+
+test('Einstellungen lassen sich über einen Knopf verlassen', () => {
+  const t = boot(), x = id => t.$(id).querySelector('[aria-label="Schließen"]');
+  t.w.tab('look'); t.$('lookHead').querySelector('button').click();
+  assert.equal(t.app.curTab, 'training');
+  for (const [open, id] of [['openManage', 'manm'], ['openProf', 'profm'], ['openAdd', 'addm']]) {
+    t.w[open](); assert.equal(t.$(id).classList.contains('hidden'), false);
+    x(id).click(); assert.equal(t.$(id).classList.contains('hidden'), true, id);
+  }
+});

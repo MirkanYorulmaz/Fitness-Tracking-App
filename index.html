@@ -43,9 +43,14 @@ input.dot:checked::after{content:"";width:1rem;height:1rem;background:var(--on);
 .wheel::before,.wheel::after{content:"";flex:none;width:calc(50% - 46px)}
 .wheel button{flex:none;width:92px;height:96px;scroll-snap-align:center;color:var(--mut);font-size:30px}
 .wheel button.on{color:var(--ink);font-size:56px}
+/* Auswahlfelder: eigener Pfeil, geöffnet wird das eigene Auswahlfenster (openPick) */
+select[class]{appearance:none;text-overflow:ellipsis;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(-45deg,transparent 50%,var(--mut) 50%);background-size:7px 7px;background-position:right 19px center,right 12px center;background-repeat:no-repeat}
+#pickm>div{padding-bottom:calc(1rem + var(--bot));animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+/* Kopf der Seite „Aussehen“ bleibt beim Scrollen stehen */
+#lookHead{margin-top:calc(-1.25rem - var(--top));padding-top:calc(1.25rem + var(--top))}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .tab{animation:f .2s ease-out}@keyframes f{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.tab{animation:none}}
+@media(prefers-reduced-motion:reduce){.tab,#pickm>div{animation:none}}
 </style>
 </head>
 <body class="min-h-screen select-none">
@@ -116,7 +121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <!-- AUSSEHEN -->
 <section id="tab-look" class="tab hidden space-y-4">
-  <h1 class="text-[32px] leading-tight font-bold">Aussehen</h1>
+  <div id="lookHead" class="sticky top-0 z-10 bg-bg pb-2 flex items-center gap-3"><button onclick="tab('training')" class="w-12 h-12 shrink-0 rounded-full bg-card flex items-center justify-center" aria-label="Zurück"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="text-[32px] leading-tight font-bold">Aussehen</h1></div>
   <div id="themes" class="grid grid-cols-2 gap-2.5"></div>
   <h2 class="text-xl font-bold pt-1">Gewicht eingeben mit</h2>
   <div id="inputs" class="space-y-2"></div>
@@ -138,10 +143,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <!-- PAUSE -->
 <div id="rest" class="fixed left-0 right-0 z-[45] bg-soft">
   <div id="rfill" class="absolute left-0 top-0 h-1 bg-ac"></div>
-  <div class="max-w-2xl mx-auto flex items-center gap-1.5 pl-4 pr-2 py-2">
-    <button onclick="toggleTimer()" class="flex-1 text-left" aria-label="Pause anhalten oder fortsetzen"><span id="rlabel" class="block text-[13px] font-semibold leading-tight"></span><span id="ttext" class="block font-num text-[30px] leading-none font-bold"></span></button>
-    <button onclick="preset(60)" class="w-[52px] h-11 rounded-r2 bg-card text-[15px] font-semibold">60 s</button><button onclick="preset(90)" class="w-[52px] h-11 rounded-r2 bg-card text-[15px] font-semibold">90 s</button><button onclick="preset(120)" class="w-[52px] h-11 rounded-r2 bg-card text-[15px] font-semibold">2 min</button>
-    <button onclick="resetTimer()" class="h-11 px-2 text-[15px] font-bold">Stopp</button>
+  <div class="max-w-2xl mx-auto px-3 py-2 space-y-2">
+    <div id="rlen" class="hidden grid grid-cols-3 gap-1.5"><button onclick="restLen(60)" class="h-11 rounded-r2 bg-card text-[15px] font-semibold">60 s</button><button onclick="restLen(90)" class="h-11 rounded-r2 bg-card text-[15px] font-semibold">90 s</button><button onclick="restLen(120)" class="h-11 rounded-r2 bg-card text-[15px] font-semibold">2 min</button></div>
+    <div class="flex items-center gap-1.5">
+      <button id="rtime" onclick="showLen($('rlen').classList.contains('hidden'))" class="flex-1 min-w-0 pl-1 text-left" aria-label="Länge der Pause ändern" aria-expanded="false" aria-controls="rlen"><span id="rlabel" class="block text-[13px] font-semibold leading-tight"></span><span class="flex items-center gap-1.5"><span id="ttext" class="font-num text-[30px] leading-none font-bold"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></span></button>
+      <button onclick="toggleTimer()" class="w-[70px] h-12 shrink-0 rounded-r2 bg-card flex flex-col items-center justify-center text-[13px] leading-tight font-semibold"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="ricon" d=""/></svg><span id="rtog"></span></button>
+      <button onclick="startT(tMax)" class="w-[70px] h-12 shrink-0 rounded-r2 bg-card flex flex-col items-center justify-center text-[13px] leading-tight font-semibold"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500"/></svg><span>Neustart</span></button>
+      <button onclick="resetTimer()" class="w-[70px] h-12 shrink-0 rounded-r2 bg-card flex flex-col items-center justify-center text-[13px] leading-tight font-semibold"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg><span>Stopp</span></button>
+    </div>
   </div>
 </div>
 
@@ -199,9 +208,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <div id="addm" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
   <div class="bg-bg border border-line w-full max-w-sm rounded-box p-5 max-h-[88vh] overflow-y-auto space-y-3">
-    <h3 id="addTitle" class="text-base font-extrabold"></h3>
+    <div class="flex items-center justify-between gap-3"><h3 id="addTitle" class="text-lg font-extrabold"></h3><button onclick="$('addm').classList.add('hidden')" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div><label for="addName" class="block text-sm font-semibold text-mut mb-1">Name</label><input id="addName" type="text" placeholder="Name der Übung" oninput="stepPrev()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
-    <select id="addType" onchange="addTypeChg()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"><option value="weight">Kraft (Gewicht &amp; Wdh.)</option><option value="time">Zeit (Sekunden)</option></select>
+    <select id="addType" aria-label="Art der Übung" onchange="addTypeChg()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"><option value="weight">Kraft (Gewicht &amp; Wdh.)</option><option value="time">Zeit (Sekunden)</option></select>
     <div><label for="addGroup" class="block text-sm font-semibold text-mut mb-1">Muskelgruppe</label><select id="addGroup" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></select></div>
     <div id="addStepRow" class="space-y-3">
       <div><label for="addMode" class="block text-sm font-semibold text-mut mb-1">Gewichtsstufen bei + / −</label><select id="addMode" onchange="addModeChg()" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"><option value="grid">Gleichmäßige Schritte</option><option value="list">Eigene Liste</option></select></div>
@@ -218,7 +227,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <div id="profm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
   <div class="bg-bg border border-line w-full max-w-sm rounded-box p-5 max-h-[88vh] overflow-y-auto space-y-3">
-    <h3 class="text-base font-extrabold">Profil</h3>
+    <div class="flex items-center justify-between gap-3"><h3 class="text-lg font-extrabold">Profil</h3><button onclick="$('profm').classList.add('hidden')" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div><label for="profName" class="block text-sm font-semibold text-mut mb-1">Name</label><input id="profName" type="text" maxlength="40" placeholder="Dein Name" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
     <div class="flex gap-2">
       <div class="flex-1 min-w-0"><label for="profWeight" class="block text-sm font-semibold text-mut mb-1">Körpergewicht</label><input id="profWeight" type="number" step="any" inputmode="decimal" placeholder="optional" oninput="S.pkg=toKg(numIn(this.value),$('profUnit').value)" class="w-full bg-card text-sm px-3.5 py-2.5 rounded-r2 border border-line"></div>
@@ -230,7 +239,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <div id="manm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
   <div class="bg-bg border border-line w-full max-w-md rounded-box p-5 max-h-[88vh] flex flex-col gap-3">
-    <h3 class="text-lg font-extrabold">Pläne &amp; Übungen</h3>
+    <div class="flex items-center justify-between gap-3"><h3 class="text-lg font-extrabold">Pläne &amp; Übungen</h3><button onclick="closeManage()" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="flex-1 overflow-y-auto space-y-5 pr-1">
       <div><p class="text-[13px] font-bold text-mut mb-2">Pläne · Haken = oben anzeigen</p><div id="planl" class="space-y-2"></div>
         <button onclick="addPlan()" class="mt-2 w-full py-2.5 rounded-r2 bg-soft text-ac text-sm font-bold border border-line">＋ Neuen Plan anlegen</button></div>
@@ -268,6 +277,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div id="setb" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
     <div class="grid grid-cols-2 gap-2"><button onclick="saveDefault()" class="py-2.5 rounded-r2 bg-soft text-ac font-bold text-[13px] border border-line">Als Standard speichern</button><button onclick="applyDefault()" class="py-2.5 rounded-r2 bg-soft text-ink font-bold text-[13px] border border-line">Auf Standard zurücksetzen</button></div>
     <button onclick="closeSet()" class="w-full py-3 rounded-r2 bg-ac text-on font-extrabold text-sm">Fertig</button>
+  </div>
+</div>
+<!-- AUSWAHL -->
+<div id="pickm" onclick="if(event.target===this)closePick()" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="bg-bg border-t border-line w-full max-w-md rounded-t-3xl px-4 pt-4 max-h-[80vh] flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-3 pl-1"><h3 id="pickTitle" class="text-xl font-bold"></h3><button onclick="closePick()" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="pickList" class="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1.5"></div>
   </div>
 </div>
 <div id="conf" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
@@ -525,21 +541,23 @@ function toast(m,err){
 function confirmBox(title,msg,fn){$('ct').textContent=title;$('cm').textContent=msg;$('conf').classList.remove('hidden');$('cy').onclick=()=>{$('conf').classList.add('hidden');fn()}}
 
 // ---------- Timer ----------
-let tSec=90,tLeft=90,tMax=90,tInt=null,tEnd=0,nSeq=0;
+let tSec=90,tLeft=90,tMax=90,tInt=null,tOn=false,tEnd=0,nSeq=0; // tOn: Pause läuft oder ist angehalten
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 // Die Leiste erscheint, solange die Pause läuft oder angehalten ist
 function updT(){
-  $('ttext').textContent=fmt(tLeft);$('rlabel').textContent=tInt?'Pause':'Angehalten';$('rfill').style.width=Math.min(100,tLeft/tMax*100)+'%';
-  document.body.classList.toggle('rest',!!tInt||(tLeft>0&&tLeft!==tMax));
+  $('ttext').textContent=fmt(tLeft);$('rlabel').textContent=tInt?'Pause':'Angehalten';$('rtog').textContent=tInt?'Anhalten':'Weiter';$('ricon').setAttribute('d',tInt?'M9 6v12M15 6v12':'M8 5.500v13l10-6.500z');$('rfill').style.width=Math.min(100,tLeft/tMax*100)+'%';
+  document.body.classList.toggle('rest',tOn);if(!tOn)showLen(false);
 }
+function showLen(on){$('rlen').classList.toggle('hidden',!on);$('rtime').setAttribute('aria-expanded',on)}
+function restLen(s){preset(s);showLen(false)}
 function startT(sec){
-  clearInterval(tInt);if(sec)tLeft=tMax=sec;$('banner').classList.add('hidden');
+  tOn=true;  clearInterval(tInt);if(sec)tLeft=tMax=sec;$('banner').classList.add('hidden');
   tEnd=Date.now()+tLeft*1000;tInt=setInterval(tick,250);updT();notifyAt(tEnd);
 }
 // Rechnet mit der Endzeit, damit eine Pause der App keine Zeit kostet
 function tick(){
   tLeft=Math.max(0,Math.ceil((tEnd-Date.now())/1000));if(tLeft>0)return updT();
-  stopT();$('banner').classList.remove('hidden');if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  tOn=false;stopT();$('banner').classList.remove('hidden');if(navigator.vibrate)navigator.vibrate([200,100,200]);
 }
 function stopT(){clearInterval(tInt);tInt=null;updT();notifyOff()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tInt)tick()});
@@ -560,12 +578,37 @@ async function notifyAt(at){
 }
 function notifyOff(){nSeq++;const n=plug('LocalNotifications');if(n)n.cancel({notifications:[{id:1}]}).catch(()=>{})}
 function toggleTimer(){if(tInt)stopT();else startT(tLeft>0?tLeft:tSec)}
-function resetTimer(){tLeft=tMax=tSec;stopT();$('banner').classList.add('hidden')}
-function preset(s){tSec=s;wr(K.T,s);if(tInt)return startT(s);resetTimer();toast('Pause: '+s+' Sekunden')}
+function resetTimer(){tOn=false;tLeft=tMax=tSec;stopT();$('banner').classList.add('hidden')}
+function preset(s){tSec=s;wr(K.T,s);if(tInt)return startT(s);if(tOn){tLeft=tMax=s;return updT()}resetTimer();toast('Pause: '+s+' Sekunden')}
+
+// ---------- Auswahlfenster ----------
+// Jedes <select> bleibt als Feld bestehen, statt der Liste des Systems öffnet sich aber ein Fenster im eigenen Design
+let pickSel=null;
+function openPick(sel){
+  pickSel=sel;const lab=sel.labels&&sel.labels[0];
+  $('pickTitle').textContent=sel.getAttribute('aria-label')||(lab?(lab.querySelector('span')||lab).textContent:'Auswahl');
+  let g=null;
+  $('pickList').innerHTML=[...sel.options].map((o,i)=>{
+    const on=i===sel.selectedIndex,p=o.parentNode.label||'',head=p&&p!==g?`<p class="text-[15px] font-semibold text-mut px-1 pt-2">${esc(p)}</p>`:'';g=p;
+    return head+`<button onclick="pickOpt(${i})" aria-pressed="${on}" class="w-full min-h-[52px] px-4 py-2 rounded-r2 border-2 flex items-center gap-3 text-left text-[17px] font-semibold ${on?'border-ac bg-soft':'border-card bg-card'}"><span class="flex-1 min-w-0 break-words">${esc(o.textContent)}</span>${on?`<span class="shrink-0 text-ac">${CHECK}</span>`:''}</button>`}).join('');
+  $('pickm').classList.remove('hidden');
+  const a=$('pickList').querySelector('[aria-pressed=true]');if(a)a.scrollIntoView({block:'center'});else $('pickList').scrollTop=0;
+}
+function closePick(){$('pickm').classList.add('hidden');pickSel=null}
+function pickOpt(i){
+  const s=pickSel;closePick();if(!s||s.selectedIndex===i)return;
+  s.selectedIndex=i;s.dispatchEvent(new Event('change',{bubbles:true}));
+}
+document.addEventListener('mousedown',e=>{if(e.target.closest('select'))e.preventDefault()});
+document.addEventListener('click',e=>{const s=e.target.closest('select');if(s){e.preventDefault();openPick(s)}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&pickSel)return closePick();
+  if(e.target.closest('select')&&['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();openPick(e.target)}
+});
 
 // ---------- Navigation ----------
 // Android-Zurück-Taste: oberstes Fenster schließen, sonst App in den Hintergrund
-const WINS=[['conf'],['addm'],['infom'],['catm',()=>closeCat()],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>backLog()]];
+const WINS=[['conf'],['pickm',()=>closePick()],['addm'],['infom'],['catm',()=>closeCat()],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>backLog()]];
 function closeTop(){
   const w=WINS.find(([id])=>!$(id).classList.contains('hidden'));if(!w)return false;
   if(w[1])w[1]();else $(w[0]).classList.add('hidden');
@@ -1339,7 +1382,7 @@ function restoreSettings(o){
   if(o.profile&&typeof o.profile==='object'){S.prof=validProf(o.profile);wr(K.U,S.prof);showProf()}
   if(o.look&&typeof o.look==='object'){S.look=validLook(o.look);wr(K.O,S.look);applyLook()}
   if(typeof o.activePlan==='string'&&hasPlan(o.activePlan)){S.ap=o.activePlan;wr(K.A,S.ap)}
-  if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tInt)resetTimer()}
+  if(o.restSeconds>0){tSec=Math.round(+o.restSeconds);wr(K.T,tSec);if(!tOn)resetTimer()}
   if(Array.isArray(o.cards)){
     const cards=validCards(o.cards);
     if(cards.length||!o.cards.length){S.cards=linkCards(cards);saveCards()}
