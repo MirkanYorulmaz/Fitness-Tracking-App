@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#0b1120">
 <link rel="stylesheet" href="tailwind.css">
 <script src="chart.umd.min.js"></script>
+<script src="katalog.js"></script>
 <style>
 @font-face{font-family:Barlow;font-weight:400;src:url(fonts/barlow-400.woff2)}
 @font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-500.woff2)}
@@ -22,7 +23,7 @@ main{padding:calc(1.25rem + var(--top)) 1rem calc(6.25rem + var(--bot))}
 body.rest main{padding-bottom:calc(10.5rem + var(--bot))}
 nav{padding-bottom:var(--bot)}
 #calendarModal>div{padding-bottom:calc(1.25rem + var(--bot))}
-#logm>div{padding:calc(.75rem + var(--top)) 1rem calc(1rem + var(--bot))}
+#logm>div,#catm>div{padding:calc(.75rem + var(--top)) 1rem calc(1rem + var(--bot))}
 /* Pausenleiste: über der Navigation, im Satz-Fenster ganz unten */
 #rest{display:none;bottom:calc(4.75rem + var(--bot))}
 body.rest #rest{display:block}
@@ -80,7 +81,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="space-y-2">
     <label class="card flex items-center gap-3 px-3.5 min-h-[60px]"><input type="checkbox" id="warm" onchange="toggleWarm()" class="dot"><span class="font-semibold">Aufwärmen Schultern</span></label>
     <div id="list" class="space-y-2"></div>
-    <button onclick="openAdd()" class="dash">Eigene Übung hinzufügen</button>
+    <button onclick="openCat()" class="dash">Übung hinzufügen</button>
   </div>
 </section>
 
@@ -165,7 +166,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="flex gap-1.5"><div id="sets" class="hs flex-1 min-w-0 flex gap-1.5"></div><button onclick="addSet()" class="w-12 h-16 shrink-0 rounded-r2 border-2 border-dashed border-line text-2xl" aria-label="Satz hinzufügen">+</button></div>
     <div id="entry" class="flex-1 flex flex-col gap-2.5"></div>
     <button id="fin" onclick="finish()" class="shrink-0 min-h-16 px-3 rounded-box bg-ac text-on text-xl font-bold"></button>
-    <div class="shrink-0 grid grid-cols-2 gap-2"><button onclick="allDone()" class="h-12 rounded-r2 bg-card font-semibold">Alle abhaken</button><button onclick="toggleNote()" class="h-12 rounded-r2 bg-card font-semibold">Notiz</button></div>
+    <div class="shrink-0 grid grid-cols-3 gap-2"><button onclick="allDone()" class="h-12 rounded-r2 bg-card font-semibold">Alle abhaken</button><button onclick="openInfo(katOf(exBy(S.en)||{name:S.en}),S.en)" class="h-12 rounded-r2 bg-card font-semibold">Anleitung</button><button onclick="toggleNote()" class="h-12 rounded-r2 bg-card font-semibold">Notiz</button></div>
     <label id="noteRow" class="hidden shrink-0 text-[15px] text-mut">Notiz zur Übung<input id="note" type="text" oninput="if(S.eid)persist()" placeholder="Technik, Gefühl, Geräteeinstellung" class="mt-1 w-full h-12 bg-card text-ink text-base px-3 rounded-r2 border-2 border-line"></label>
   </div>
 </div>
@@ -236,6 +237,28 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <div id="restl"></div>
     </div>
     <button onclick="closeManage()" class="w-full py-3 rounded-r2 bg-ac text-on font-extrabold text-sm">Fertig</button>
+  </div>
+</div>
+<!-- ÜBUNGSKATALOG -->
+<div id="catm" class="hidden fixed inset-0 z-[55] bg-bg flex justify-center" role="dialog" aria-modal="true" aria-labelledby="catTitle">
+  <div class="w-full max-w-lg h-full flex flex-col gap-2.5">
+    <div class="flex items-center gap-2"><div class="flex-1 min-w-0"><h2 id="catTitle" class="text-2xl leading-tight font-bold">Übung hinzufügen</h2><p id="catSub" class="text-[15px] text-mut truncate"></p></div><button onclick="closeCat()" class="w-12 h-12 shrink-0 rounded-full bg-card flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <input id="catQ" type="search" oninput="catN=CATN;renderCat()" placeholder="Suchen, z. B. Bankdrücken oder Trizeps" aria-label="Übung suchen" autocomplete="off" class="shrink-0 w-full h-12 bg-card text-base px-3.5 rounded-r2 border-2 border-line">
+    <div class="shrink-0 grid grid-cols-2 gap-2">
+      <select id="catG" onchange="catN=CATN;renderCat()" aria-label="Muskelgruppe" class="min-w-0 h-12 bg-card font-semibold px-3 rounded-r2 border-2 border-line"></select>
+      <select id="catE" onchange="catN=CATN;renderCat()" aria-label="Gerät" class="min-w-0 h-12 bg-card font-semibold px-3 rounded-r2 border-2 border-line"></select>
+    </div>
+    <p id="catCount" class="shrink-0 text-[15px] text-mut" role="status"></p>
+    <div id="catList" class="flex-1 min-h-0 overflow-y-auto space-y-2"></div>
+    <button onclick="ownEx()" class="dash shrink-0">Eigene Übung anlegen</button>
+  </div>
+</div>
+<!-- ANLEITUNG -->
+<div id="infom" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="bg-bg border border-line w-full max-w-md rounded-box p-5 max-h-[88vh] flex flex-col gap-3">
+    <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 id="infoTitle" class="text-xl leading-tight font-bold break-words"></h3><p id="infoSub" class="text-[15px] text-mut"></p></div><button onclick="closeInfo()" class="w-11 h-11 rounded-full bg-card shrink-0 flex items-center justify-center" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="infoBody" class="flex-1 min-h-0 overflow-y-auto space-y-3"></div>
+    <button id="infoAdd" class="hidden shrink-0 w-full min-h-12 px-3 rounded-r2 bg-ac text-on font-bold"></button>
   </div>
 </div>
 <div id="setm" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
@@ -359,6 +382,7 @@ function linkEx(o){
     group:GRP.includes(o.group)?o.group:o.group===''||!Object.prototype.hasOwnProperty.call(DEFGRP,k)?'':DEFGRP[k]};
   const {step,min,max,steps}=validSteps(o);
   Object.entries({step,min,max,steps}).forEach(([f,v])=>{if(v)e[f]=v});
+  if(CAT.some(c=>c.id===o.kat))e.kat=o.kat;
   S.ex.push(e);return e;
 }
 const named=o=>o&&typeof o.name==='string'&&o.name.trim();
@@ -376,12 +400,65 @@ function saveX(){
 }
 function renameEx(e,n){
   if(!e.step&&!e.steps&&e.type==='weight')setSteps(e,JSON.parse(JSON.stringify(stepCfg(e)))); // Voreinstellung hing am alten Namen
-  const old=e.name;e.name=n;
+  const old=e.name,k=katOf({name:n})||katOf(e);if(k)e.kat=k.id; // Anleitung bleibt nach dem Umbenennen erhalten
+  e.name=n;
   S.logs.forEach(l=>{if(l.exId===e.id)l.exercise=n});
   cardsInit();S.cards.forEach(c=>{if(c.ex===old)c.ex=n});
   if(S.en===old){S.en=n;$('mtitle').textContent=n}
   saveL();saveCards();
 }
+// ---------- Übungskatalog (katalog.js) ----------
+const CAT=KATALOG.map(([id,name,en,group,gear,type,muscle,more,...how])=>({id,name,en,group,gear,type,muscle,more,how}));
+// Suche ohne Umlaute, Bindestriche und Mehrzahl: „Klimmzüge“ findet „Klimmzug“
+const plain=s=>lc(s).replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+CAT.forEach(c=>{c.find=plain([c.name,c.en,c.group,c.gear,c.muscle].join(' '))});
+// Ältere Namen der App, die im Katalog anders heißen
+const KATALT={rudern:'Seated_Cable_Rows','schulter seitlich heben':'Side_Lateral_Raise'};
+const katOf=e=>{const k=exKey(e.name);return CAT.find(c=>c.id===e.kat)||CAT.find(c=>exKey(c.name)===k||c.id===KATALT[k])};
+const CATN=40;let catN=CATN;
+function openCat(key){
+  S.addTo=key||S.ap;catN=CATN;$('catQ').value='';
+  const opts=(id,all,a)=>{$(id).innerHTML=`<option value="">${all}</option>`+a.map(x=>`<option>${x}</option>`).join('')};
+  opts('catG','Alle Muskeln',GRP);opts('catE','Alle Geräte',[...new Set(CAT.map(c=>c.gear))].sort((a,b)=>a.localeCompare(b)));
+  $('catSub').textContent='Zu „'+S.plans[S.addTo].name+'“';
+  $('catm').classList.remove('hidden');renderCat();
+}
+function closeCat(){$('catm').classList.add('hidden')}
+function catHits(){
+  const g=$('catG').value,e=$('catE').value,q=plain($('catQ').value),w=q.split(' ').map(x=>x.length>5?x.replace(/(en|e|n|s)$/,''):x);
+  const a=CAT.filter(c=>(!g||c.group===g)&&(!e||c.gear===e)&&w.every(x=>c.find.includes(x)));
+  return q?[...a.filter(c=>plain(c.name).startsWith(w[0])),...a.filter(c=>!plain(c.name).startsWith(w[0]))]:a;
+}
+const inPlan=c=>S.plans[S.addTo].exercises.some(e=>katOf(e)===c);
+function renderCat(keep){
+  const a=catHits(),has=new Set(S.plans[S.addTo].exercises.map(katOf)),y=$('catList').scrollTop;
+  $('catCount').textContent=a.length===1?'1 Übung':a.length+' Übungen';
+  $('catList').innerHTML=a.slice(0,catN).map(c=>`<div class="card flex items-center gap-1 pl-3.5 pr-1.5 min-h-[64px]"><button onclick="openInfo(CAT.find(c=>c.id==='${c.id}'),'',true)" class="flex-1 min-w-0 self-stretch py-2 text-left"><span class="block text-[17px] leading-tight font-semibold break-words">${esc(c.name)}</span><span class="block text-[15px] text-mut">${[...new Set([c.muscle,c.gear])].join(' · ')}</span></button>${has.has(c)?`<span class="w-12 h-12 shrink-0 flex items-center justify-center text-ac" role="img" aria-label="Schon im Plan">${CHECK}</span>`:`<button onclick="addCat('${c.id}')" class="b w-12 h-12 shrink-0 text-2xl leading-none" aria-label="${esc(c.name)} hinzufügen">+</button>`}</div>`).join('')
+    +(a.length>catN?`<button onclick="catN+=CATN;renderCat(true)" class="dash">Mehr anzeigen (${a.length-catN})</button>`:'')
+    ||'<p class="text-center text-mut py-8">Nichts gefunden. Du kannst unten eine eigene Übung anlegen.</p>';
+  $('catList').scrollTop=keep?y:0;
+}
+function addCat(id){
+  const c=CAT.find(x=>x.id===id),pl=S.plans[S.addTo];if(inPlan(c))return;
+  saveX();pl.exercises.push(S.ex.find(e=>katOf(e)===c)||linkEx({name:c.name,type:c.type,group:c.group,kat:c.id})); // bekannte Übung behält ihren Verlauf
+  saveP();closeInfo();renderCat(true);render();
+  if(!$('manm').classList.contains('hidden'))renderManage();
+  toast('"'+pl.exercises[pl.exercises.length-1].name+'" hinzugefügt.');
+}
+// Eigene Übung: der Suchtext wird als Name übernommen
+function ownEx(){const n=$('catQ').value.trim();closeCat();openAdd(S.addTo);$('addName').value=n;stepPrev()}
+const ytUrl=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+// Anleitung zu einer Übung des Katalogs; ohne Katalogeintrag bleiben nur die Videos
+function openInfo(c,name,add){
+  const n=name||c.name,link=(u,t,l)=>`<a aria-label="${l}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" class="b min-h-12 px-3 py-2 flex items-center justify-center gap-2 text-center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="shrink-0" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>${t}</a>`;
+  $('infoTitle').textContent=n;$('infoSub').textContent=c?[...new Set([c.group,c.gear])].join(' · '):'';
+  $('infoBody').innerHTML=(c?`<ol class="space-y-2.5">${c.how.map((h,i)=>`<li class="flex gap-3"><span class="dot">${i+1}</span><span class="pt-1">${esc(h)}</span></li>`).join('')}</ol><p class="text-[15px] text-mut">Trainiert vor allem: ${c.muscle}${c.more?'. Dazu: '+c.more:''}</p><p class="text-[15px] text-mut">Englisch: ${esc(c.en)}</p>`:'<p class="text-mut">Zu dieser Übung gibt es keine Anleitung im Katalog.</p>')
+    +`<div><p class="font-semibold">Videos</p><p class="text-[13px] text-mut">Öffnet die Suche bei YouTube, braucht Internet</p></div><div class="grid grid-cols-2 gap-2">${link(ytUrl((c?c.name:n)+' richtige Ausführung'),'Deutsch','Videos auf Deutsch')}${c?link(ytUrl(c.en+' exercise proper form'),'Englisch','Videos auf Englisch'):''}</div>`;
+  const b=$('infoAdd');b.classList.toggle('hidden',!add);
+  if(add){b.disabled=inPlan(c);b.textContent=b.disabled?'Schon im Plan':'Zum Plan hinzufügen';b.style.opacity=b.disabled?.5:'';b.onclick=()=>addCat(c.id)}
+  $('infoBody').scrollTop=0;$('infom').classList.remove('hidden');
+}
+function closeInfo(){$('infom').classList.add('hidden')}
 // Auswahlliste, nach Muskelgruppen gegliedert
 function exOpts(cur){
   const by={},all=exNames();if(cur&&!all.includes(cur))all.push(cur); // Übung eines Diagramms, die es sonst nicht mehr gibt
@@ -460,7 +537,7 @@ function preset(s){tSec=s;wr(K.T,s);if(tInt)return startT(s);resetTimer();toast(
 
 // ---------- Navigation ----------
 // Android-Zurück-Taste: oberstes Fenster schließen, sonst App in den Hintergrund
-const WINS=[['conf'],['addm'],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>backLog()]];
+const WINS=[['conf'],['addm'],['infom'],['catm',()=>closeCat()],['setm',()=>closeSet()],['manm',()=>closeManage()],['profm'],['calendarModal',()=>closeCalendar()],['orderm',()=>closeOrder()],['logm',()=>backLog()]];
 function closeTop(){
   const w=WINS.find(([id])=>!$(id).classList.contains('hidden'));if(!w)return false;
   if(w[1])w[1]();else $(w[0]).classList.add('hidden');
@@ -626,6 +703,12 @@ function stepText(c){
   c=cfgU(c);const u=unit();if(c.steps)return c.steps.map(de).join(' · ')+' '+u;
   return de(c.step)+'-'+u+'-Schritte'+(c.min?' ab '+de(c.min)+' '+u:'')+(c.max?' bis '+de(c.max)+' '+u:'');
 }
+// Erste Sätze einer neuen Übung: Ausdauer als eine Einheit, Übungen mit dem eigenen Körper ohne Gewicht
+function startSets(ex){
+  const c=katOf(ex)||{},free=['Körpergewicht','Dehnen','Gymnastikball'].includes(c.gear);
+  if(ex.type==='time')return c.group==='Cardio'?[{seconds:600}]:[{seconds:45},{seconds:45},{seconds:45}].map(s=>c.gear==='Dehnen'?{seconds:20}:s);
+  return (free?[0,0,0]:unit()==='lb'?[30,45,55]:[15,20,25]).map(v=>({weight:toKg(v),reps:12}));
+}
 function openLog(i){
   checkDay();
   const ex=S.plans[S.ap].exercises[i];if(!ex)return;
@@ -636,7 +719,7 @@ function openLog(i){
   const tpl=cur||last,prev=lastBefore(ex.name,S.date);
   $('mhint').textContent=prev?'Am '+sd(prev.date)+': '+short(prev):'Erster Eintrag';
   if(tpl&&tpl.sets&&tpl.sets.length){S.sets=JSON.parse(JSON.stringify(tpl.sets));if(!cur)S.sets.forEach(s=>s.done=false)}
-  else S.sets=ex.type==='time'?[{seconds:45},{seconds:45},{seconds:45}]:(unit()==='lb'?[30,45,55]:[15,20,25]).map(v=>({weight:toKg(v),reps:12}));
+  else S.sets=startSets(ex);
   $('note').value=cur?(cur.note||''):'';$('noteRow').classList.toggle('hidden',!$('note').value);$('more').classList.add('hidden');
   S.base=(prev||{}).sets||[];const f=S.sets.findIndex(s=>!s.done);
   $('logm').classList.remove('hidden');document.body.classList.add('logopen');pick(Math.max(0,f));
@@ -861,7 +944,7 @@ function renderManage(){
     <div class="flex-1 min-w-0"><p class="text-sm font-semibold break-words">${esc(e.name)}</p><p class="text-[13px] text-mut line-clamp-2">${esc(exInfo(e))}</p></div>
     <button onclick="openEdit(S.plans[S.me].exercises[${i}].name)" class="b w-9 h-11 flex items-center justify-center" title="Bearbeiten" aria-label="Bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button>
     <button onclick="mv(${i},-1)" class="b w-9 h-11 text-sm">▲</button><button onclick="mv(${i},1)" class="b w-9 h-11 text-sm">▼</button><button onclick="rm(${i})" class="b w-9 h-11 text-sm text-bad">✕</button></div>`).join('')
-    +`<button onclick="openAdd(S.me)" class="w-full py-2.5 rounded-r2 bg-soft text-ac text-sm font-bold border border-line">＋ Übung hinzufügen</button>`
+    +`<button onclick="openCat(S.me)" class="w-full py-2.5 rounded-r2 bg-soft text-ac text-sm font-bold border border-line">＋ Übung hinzufügen</button>`
     +(pl.exercises.length>1?`<button onclick="sortPlan()" class="w-full py-2.5 rounded-r2 bg-soft text-ink text-sm font-bold border border-line">Nach Muskelgruppen sortieren</button>`:'');
   const inPlan=new Set(allEx()),rest=S.ex.filter(e=>!inPlan.has(e)&&S.logs.some(l=>l.exId===e.id));
   $('restl').innerHTML=!rest.length?'':'<p class="text-[13px] font-bold text-mut mb-2">Nur im Verlauf</p>'+rest.map(e=>`<div class="flex items-center gap-2 bg-card border border-line rounded-r2 p-2.5 mb-2">

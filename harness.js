@@ -9,6 +9,7 @@ const root = __dirname;
 const HTML = process.env.FITTRACK_HTML || path.join(root, 'index.html');
 const raw = fs.readFileSync(HTML, 'utf8');
 const SCRIPT = raw.split('<script>').pop().split('</script>')[0];
+const KATALOG = fs.readFileSync(path.join(root, 'katalog.js'), 'utf8');
 const page = new JSDOM(raw);
 page.window.document.querySelectorAll('script, link').forEach(el => el.remove());
 const MARKUP = page.serialize();
@@ -93,6 +94,7 @@ function boot(o = {}) {
   Object.entries(st).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
   const d = w.document, $ = id => d.getElementById(id);
   // wie im Browser als normales Skript ausführen: let/const liegen dann im globalen Gültigkeitsbereich (auch für onclick-Attribute)
+  const kat = d.createElement('script'); kat.textContent = KATALOG; d.body.appendChild(kat);
   const sc = d.createElement('script'); sc.textContent = INSTRUMENTED + TAIL; d.body.appendChild(sc);
   if (errors.length) throw new Error('Fehler beim Start: ' + errors[0]);
   const ev = (el, type, init) => el.dispatchEvent(new w.Event(type, { bubbles: true, cancelable: true, ...(init || {}) }));
